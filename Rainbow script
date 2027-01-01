@@ -1,5 +1,6 @@
 -- ═══════════════════════════════════════════════════════
---   HACKLAND V3 // TOUCH-FIXED MENU, WINGS & FREE LOOK
+--   MONOCHROME LOCKED EDITION V6 // CORRECT FLOW
+--   Order: Safety Mode → Game Check → Loader → Menu
 -- ═══════════════════════════════════════════════════════
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -7,96 +8,531 @@ local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local Lighting = game:GetService("Lighting")
 local Workspace = game:GetService("Workspace")
+local StarterPack = game:GetService("StarterPack")
+local Debris = game:GetService("Debris")
 
 local player = Players.LocalPlayer
 local pg = player:WaitForChild("PlayerGui", 10)
 if not pg then return end
 
-local FLY_BIND_NAME = "HackLandV3_WorkingFly"
-pcall(function()
-	RunService:UnbindFromRenderStep(FLY_BIND_NAME)
+-- ==========================================================
+-- STEP 1: SAFETY MODE (MUST ACCEPT FIRST)
+-- ==========================================================
+local safetyGui = Instance.new("ScreenGui")
+safetyGui.Name = "MonochromeSafety"
+safetyGui.ResetOnSpawn = false
+safetyGui.DisplayOrder = 100000
+safetyGui.Parent = pg
+
+local safetyFrame = Instance.new("Frame")
+safetyFrame.Size = UDim2.new(0, 440, 0, 380)
+safetyFrame.Position = UDim2.new(0.5, -220, 0.5, -190)
+safetyFrame.BackgroundColor3 = Color3.fromRGB(16, 20, 18)
+safetyFrame.BorderSizePixel = 0
+safetyFrame.Parent = safetyGui
+Instance.new("UICorner", safetyFrame).CornerRadius = UDim.new(0, 14)
+
+local safetyStroke = Instance.new("UIStroke")
+safetyStroke.Color = Color3.fromRGB(255, 205, 40)
+safetyStroke.Thickness = 2.5
+safetyStroke.Parent = safetyFrame
+
+local safetyTitle = Instance.new("TextLabel")
+safetyTitle.Size = UDim2.new(1, -24, 0, 40)
+safetyTitle.Position = UDim2.new(0, 12, 0, 12)
+safetyTitle.BackgroundTransparency = 1
+safetyTitle.Text = "⚠️ SAFETY MODE"
+safetyTitle.TextColor3 = Color3.fromRGB(255, 205, 40)
+safetyTitle.Font = Enum.Font.GothamBlack
+safetyTitle.TextSize = 20
+safetyTitle.TextXAlignment = Enum.TextXAlignment.Left
+safetyTitle.Parent = safetyFrame
+
+local safetyBody = Instance.new("TextLabel")
+safetyBody.Size = UDim2.new(1, -24, 0, 240)
+safetyBody.Position = UDim2.new(0, 12, 0, 60)
+safetyBody.BackgroundTransparency = 1
+safetyBody.Text = "📜 READ BEFORE LOADING:\n\n" ..
+    "1. ✅ Use OFFLINE / PRIVATE SERVER only\n" ..
+    "2. ❌ NEVER use in public online games\n" ..
+    "3. ⚠️ If you use online, you WILL get banned\n" ..
+    "4. 🚫 Do NOT blame us if you get banned\n" ..
+    "5. 🛡️ Respect the game owner\n" ..
+    "6. 💚 If you follow the rules — you're safe\n\n" ..
+    "If you get banned because you used it online,\nthat's YOUR fault. We warned you.\n\n" ..
+    "By clicking YES, you accept these rules."
+safetyBody.TextColor3 = Color3.fromRGB(248, 252, 248)
+safetyBody.Font = Enum.Font.GothamMedium
+safetyBody.TextSize = 13
+safetyBody.TextWrapped = true
+safetyBody.TextXAlignment = Enum.TextXAlignment.Left
+safetyBody.TextYAlignment = Enum.TextYAlignment.Top
+safetyBody.Parent = safetyFrame
+
+local yesBtn = Instance.new("TextButton")
+yesBtn.Size = UDim2.new(0.48, 0, 0, 48)
+yesBtn.Position = UDim2.new(0, 12, 1, -60)
+yesBtn.BackgroundColor3 = Color3.fromRGB(16, 255, 145)
+yesBtn.Text = "✅ YES — I Accept"
+yesBtn.TextColor3 = Color3.fromRGB(10, 14, 12)
+yesBtn.Font = Enum.Font.GothamBold
+yesBtn.TextSize = 14
+yesBtn.Parent = safetyFrame
+Instance.new("UICorner", yesBtn).CornerRadius = UDim.new(0, 10)
+
+local noBtn = Instance.new("TextButton")
+noBtn.Size = UDim2.new(0.48, 0, 0, 48)
+noBtn.Position = UDim2.new(0.52, 0, 1, -60)
+noBtn.BackgroundColor3 = Color3.fromRGB(40, 50, 45)
+noBtn.Text = "❌ NO — Destroy Script"
+noBtn.TextColor3 = Color3.fromRGB(248, 252, 248)
+noBtn.Font = Enum.Font.GothamBold
+noBtn.TextSize = 14
+noBtn.Parent = safetyFrame
+Instance.new("UICorner", noBtn).CornerRadius = UDim.new(0, 10)
+
+local safetyAccepted = false
+local safetyDone = false
+yesBtn.MouseButton1Click:Connect(function() safetyAccepted = true; safetyDone = true end)
+noBtn.MouseButton1Click:Connect(function() safetyAccepted = false; safetyDone = true end)
+while not safetyDone do task.wait(0.1) end
+safetyGui:Destroy()
+
+if not safetyAccepted then
+    -- Destroy everything and stop
+    for _, name in ipairs({"MonochromeLocked", "MonochromeLoader", "MonochromeGui", "UniversalGui"}) do
+        local g = pg:FindFirstChild(name)
+        if g then g:Destroy() end
+    end
+    if Workspace:FindFirstChild("MonochromeFX") then Workspace.MonochromeFX:Destroy() end
+    print("[MONOCHROME] Safety mode declined — script destroyed.")
+    return
+end
+
+-- ==========================================================
+-- STEP 2: GAME CHECK (CORRECT GAME vs UNIVERSAL FALLBACK)
+-- ==========================================================
+local GAME_LINK = "https://www.roblox.com/games/134208374070897/MONOCHROME"
+local CORRECT_PLACE_ID = "134208374070897"
+
+if tostring(game.PlaceId) ~= CORRECT_PLACE_ID then
+    -- WRONG GAME → Universal fallback
+    local lockGui = Instance.new("ScreenGui")
+    lockGui.Name = "MonochromeLocked"
+    lockGui.ResetOnSpawn = false
+    lockGui.DisplayOrder = 99999
+    lockGui.Parent = pg
+    local lockFrame = Instance.new("Frame")
+    lockFrame.Size = UDim2.new(0, 440, 0, 320)
+    lockFrame.Position = UDim2.new(0.5, -220, 0.5, -160)
+    lockFrame.BackgroundColor3 = Color3.fromRGB(16, 20, 18)
+    lockFrame.Parent = lockGui
+    Instance.new("UICorner", lockFrame).CornerRadius = UDim.new(0, 14)
+    local lockStroke = Instance.new("UIStroke")
+    lockStroke.Color = Color3.fromRGB(255, 205, 40)
+    lockStroke.Thickness = 2
+    lockStroke.Parent = lockFrame
+    local lockTitle = Instance.new("TextLabel")
+    lockTitle.Size = UDim2.new(1, -24, 0, 34)
+    lockTitle.Position = UDim2.new(0, 12, 0, 12)
+    lockTitle.BackgroundTransparency = 1
+    lockTitle.Text = "⚠️ WRONG GAME"
+    lockTitle.TextColor3 = Color3.fromRGB(255, 205, 40)
+    lockTitle.Font = Enum.Font.GothamBlack
+    lockTitle.TextSize = 18
+    lockTitle.TextXAlignment = Enum.TextXAlignment.Left
+    lockTitle.Parent = lockFrame
+    local lockMsg = Instance.new("TextLabel")
+    lockMsg.Size = UDim2.new(1, -24, 0, 90)
+    lockMsg.Position = UDim2.new(0, 12, 0, 50)
+    lockMsg.BackgroundTransparency = 1
+    lockMsg.Text = "❌ We couldn't find this game's ID.\n\nThis script is made for MONOCHROME (PlaceId: 134208374070897).\n\nDo you want to use the Basic Universal Menu instead?\n(Safe features for any game)"
+    lockMsg.TextColor3 = Color3.fromRGB(248, 252, 248)
+    lockMsg.Font = Enum.Font.GothamMedium
+    lockMsg.TextSize = 13
+    lockMsg.TextWrapped = true
+    lockMsg.TextXAlignment = Enum.TextXAlignment.Left
+    lockMsg.TextYAlignment = Enum.TextYAlignment.Top
+    lockMsg.Parent = lockFrame
+
+    local universalBtn = Instance.new("TextButton")
+    universalBtn.Size = UDim2.new(1, -24, 0, 48)
+    universalBtn.Position = UDim2.new(0, 12, 0, 155)
+    universalBtn.BackgroundColor3 = Color3.fromRGB(16, 255, 145)
+    universalBtn.Text = "🌐 USE BASIC UNIVERSAL MENU"
+    universalBtn.TextColor3 = Color3.fromRGB(10, 14, 12)
+    universalBtn.Font = Enum.Font.GothamBold
+    universalBtn.TextSize = 14
+    universalBtn.Parent = lockFrame
+    Instance.new("UICorner", universalBtn).CornerRadius = UDim.new(0, 10)
+
+    local linkBox = Instance.new("TextBox")
+    linkBox.Size = UDim2.new(1, -24, 0, 36)
+    linkBox.Position = UDim2.new(0, 12, 0, 215)
+    linkBox.BackgroundColor3 = Color3.fromRGB(30, 38, 34)
+    linkBox.BorderSizePixel = 0
+    linkBox.Text = GAME_LINK
+    linkBox.TextColor3 = Color3.fromRGB(16, 255, 145)
+    linkBox.Font = Enum.Font.Code
+    linkBox.TextSize = 11
+    linkBox.TextWrapped = true
+    linkBox.TextEditable = false
+    linkBox.ClearTextOnFocus = false
+    linkBox.Parent = lockFrame
+    Instance.new("UICorner", linkBox).CornerRadius = UDim.new(0, 8)
+    Instance.new("UIStroke", linkBox).Color = Color3.fromRGB(16, 255, 145)
+
+    local copyBtn = Instance.new("TextButton")
+    copyBtn.Size = UDim2.new(0.48, 0, 0, 40)
+    copyBtn.Position = UDim2.new(0, 12, 1, -52)
+    copyBtn.BackgroundColor3 = Color3.fromRGB(40, 50, 45)
+    copyBtn.Text = "📋 Copy Game Link"
+    copyBtn.TextColor3 = Color3.fromRGB(248, 252, 248)
+    copyBtn.Font = Enum.Font.GothamBold
+    copyBtn.TextSize = 12
+    copyBtn.Parent = lockFrame
+    Instance.new("UICorner", copyBtn).CornerRadius = UDim.new(0, 8)
+
+    local cancelBtn = Instance.new("TextButton")
+    cancelBtn.Size = UDim2.new(0.48, 0, 0, 40)
+    cancelBtn.Position = UDim2.new(0.52, 0, 1, -52)
+    cancelBtn.BackgroundColor3 = Color3.fromRGB(180, 50, 50)
+    cancelBtn.Text = "❌ Cancel"
+    cancelBtn.TextColor3 = Color3.new(1, 1, 1)
+    cancelBtn.Font = Enum.Font.GothamBold
+    cancelBtn.TextSize = 12
+    cancelBtn.Parent = lockFrame
+    Instance.new("UICorner", cancelBtn).CornerRadius = UDim.new(0, 8)
+
+    copyBtn.MouseButton1Click:Connect(function()
+        pcall(function()
+            if setclipboard then setclipboard(GAME_LINK)
+            elseif toclipboard then toclipboard(GAME_LINK) end
+        end)
+        copyBtn.Text = "✔ Copied!"
+        task.wait(1.4)
+        copyBtn.Text = "📋 Copy Game Link"
+    end)
+
+    local choice = nil
+    universalBtn.MouseButton1Click:Connect(function() choice = "universal" end)
+    cancelBtn.MouseButton1Click:Connect(function() choice = "cancel" end)
+    while not choice do task.wait(0.1) end
+    lockGui:Destroy()
+
+    if choice == "cancel" then
+        print("[MONOCHROME] User cancelled.")
+        return
+    end
+
+    -- ==========================================================
+    -- UNIVERSAL BASIC MENU
+    -- ==========================================================
+    local ug = Instance.new("ScreenGui")
+    ug.Name = "UniversalGui"
+    ug.ResetOnSpawn = false
+    ug.DisplayOrder = 9999
+    ug.Parent = pg
+
+    local uf = Instance.new("Frame")
+    uf.Size = UDim2.new(0, 400, 0, 380)
+    uf.Position = UDim2.new(0.5, -200, 0.5, -190)
+    uf.BackgroundColor3 = Color3.fromRGB(16, 20, 18)
+    uf.Parent = ug
+    Instance.new("UICorner", uf).CornerRadius = UDim.new(0, 14)
+    local us = Instance.new("UIStroke")
+    us.Color = Color3.fromRGB(16, 255, 145)
+    us.Thickness = 2.4
+    us.Parent = uf
+    local ut = Instance.new("TextLabel")
+    ut.Size = UDim2.new(1, -24, 0, 40)
+    ut.Position = UDim2.new(0, 12, 0, 12)
+    ut.BackgroundTransparency = 1
+    ut.Text = "🌐 UNIVERSAL BASIC MENU"
+    ut.TextColor3 = Color3.fromRGB(16, 255, 145)
+    ut.Font = Enum.Font.GothamBlack
+    ut.TextSize = 16
+    ut.Parent = uf
+
+    local uState = {
+        fly = false, noclip = false, speed = false, antiFling = false,
+        hitboxESP = false, playerESP = false, fullbright = false,
+        skyChange = false, highJump = false,
+    }
+    local uFlyAtt, uFlyLv = nil, nil
+    local uSavedCollide, uSavedHB = {}, {}
+
+    local layoutHolder = Instance.new("Frame")
+    layoutHolder.Size = UDim2.new(1, -24, 1, -60)
+    layoutHolder.Position = UDim2.new(0, 12, 0, 56)
+    layoutHolder.BackgroundTransparency = 1
+    layoutHolder.Parent = uf
+    local grid = Instance.new("UIGridLayout")
+    grid.CellSize = UDim2.new(0.48, 0, 0, 42)
+    grid.CellPadding = UDim2.new(0.04, 0, 0, 8)
+    grid.Parent = layoutHolder
+
+    local function makeToggle(label, key)
+        local b = Instance.new("TextButton")
+        b.BackgroundColor3 = Color3.fromRGB(24, 30, 27)
+        b.Text = label .. ": OFF"
+        b.TextColor3 = Color3.fromRGB(248, 252, 248)
+        b.Font = Enum.Font.GothamBold
+        b.TextSize = 12
+        b.Parent = layoutHolder
+        Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
+        local stroke = Instance.new("UIStroke")
+        stroke.Color = Color3.fromRGB(60, 72, 64)
+        stroke.Thickness = 1.2
+        stroke.Parent = b
+        b.MouseButton1Click:Connect(function()
+            uState[key] = not uState[key]
+            local on = uState[key]
+            b.Text = label .. (on and ": ON" or ": OFF")
+            b.BackgroundColor3 = on and Color3.fromRGB(16, 255, 145) or Color3.fromRGB(24, 30, 27)
+            b.TextColor3 = on and Color3.fromRGB(10, 14, 12) or Color3.fromRGB(248, 252, 248)
+            stroke.Color = on and Color3.fromRGB(16, 255, 145) or Color3.fromRGB(60, 72, 64)
+        end)
+    end
+
+    makeToggle("🦅 Fly", "fly")
+    makeToggle("🚪 NoClip", "noclip")
+    makeToggle("⚡ Speed", "speed")
+    makeToggle("🦘 High Jump", "highJump")
+    makeToggle("🛡️ Anti-Fling", "antiFling")
+    makeToggle("👥 Player ESP", "playerESP")
+    makeToggle("📦 Hitbox ESP", "hitboxESP")
+    makeToggle("☀️ Fullbright", "fullbright")
+    makeToggle("🌌 Sky Change", "skyChange")
+
+    task.spawn(function()
+        while uf.Parent do
+            local char = player.Character
+            local hrp = char and char:FindFirstChild("HumanoidRootPart")
+            local hum = char and char:FindFirstChildOfClass("Humanoid")
+            local cam = workspace.CurrentCamera
+
+            if uState.fly and hrp then
+                if not uFlyLv or uFlyLv.Parent ~= hrp then
+                    if uFlyLv then uFlyLv:Destroy() end
+                    if uFlyAtt then uFlyAtt:Destroy() end
+                    local att = Instance.new("Attachment"); att.Parent = hrp
+                    local lv = Instance.new("LinearVelocity")
+                    lv.Attachment0 = att; lv.MaxForce = 1e7; lv.VectorVelocity = Vector3.zero
+                    lv.Parent = hrp
+                    uFlyAtt, uFlyLv = att, lv
+                end
+                if hum and not hum.PlatformStand then hum.PlatformStand = true end
+                local mv = Vector3.zero
+                if UserInputService:IsKeyDown(Enum.KeyCode.W) then mv += cam.CFrame.LookVector end
+                if UserInputService:IsKeyDown(Enum.KeyCode.S) then mv -= cam.CFrame.LookVector end
+                if UserInputService:IsKeyDown(Enum.KeyCode.A) then mv -= cam.CFrame.RightVector end
+                if UserInputService:IsKeyDown(Enum.KeyCode.D) then mv += cam.CFrame.RightVector end
+                if UserInputService:IsKeyDown(Enum.KeyCode.Space) then mv += Vector3.new(0,1,0) end
+                if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then mv -= Vector3.new(0,1,0) end
+                if mv.Magnitude > 1 then mv = mv.Unit end
+                uFlyLv.VectorVelocity = mv * 100
+            elseif uFlyLv and not uState.fly then
+                uFlyLv:Destroy(); uFlyAtt:Destroy(); uFlyLv = nil; uFlyAtt = nil
+                if hum then hum.PlatformStand = false end
+            end
+
+            if uState.noclip and char then
+                for _, p in ipairs(char:GetDescendants()) do
+                    if p:IsA("BasePart") then
+                        if uSavedCollide[p] == nil then uSavedCollide[p] = p.CanCollide end
+                        p.CanCollide = false
+                    end
+                end
+            elseif not uState.noclip then
+                for p, v in pairs(uSavedCollide) do if p and p.Parent then p.CanCollide = v end end
+                table.clear(uSavedCollide)
+            end
+
+            if hum then
+                hum.WalkSpeed = uState.speed and 60 or 16
+                hum.UseJumpPower = true
+                hum.JumpPower = uState.highJump and 150 or 50
+            end
+
+            if uState.antiFling and hrp then
+                if hrp.AssemblyAngularVelocity.Magnitude > 25 then hrp.AssemblyAngularVelocity = Vector3.zero end
+                if hrp.AssemblyLinearVelocity.Magnitude > 260 then hrp.AssemblyLinearVelocity = hrp.AssemblyLinearVelocity.Unit * 120 end
+            end
+
+            for _, p in ipairs(Players:GetPlayers()) do
+                if p ~= player and p.Character and p.Character:FindFirstChild("Head") then
+                    local h = p.Character:FindFirstChild("UniversalESP")
+                    if uState.playerESP and not h then
+                        local hl = Instance.new("Highlight")
+                        hl.Name = "UniversalESP"
+                        hl.Adornee = p.Character
+                        hl.FillColor = Color3.fromRGB(16, 255, 145)
+                        hl.FillTransparency = 0.6
+                        hl.OutlineColor = Color3.new(1,1,1)
+                        hl.Parent = p.Character
+                    elseif not uState.playerESP and h then
+                        h:Destroy()
+                    end
+                end
+            end
+
+            for _, p in ipairs(Players:GetPlayers()) do
+                if p ~= player and p.Character and p.Character:FindFirstChild("Head") then
+                    local head = p.Character.Head
+                    if uState.hitboxESP then
+                        if not uSavedHB[head] then
+                            uSavedHB[head] = { size = head.Size, transp = head.Transparency, mat = head.Material, color = head.Color }
+                        end
+                        head.Size = Vector3.new(8, 8, 8)
+                        head.Transparency = 0.5
+                        head.Material = Enum.Material.Neon
+                        head.Color = Color3.fromRGB(255, 50, 50)
+                    elseif uSavedHB[head] then
+                        local o = uSavedHB[head]
+                        head.Size = o.size; head.Transparency = o.transp; head.Material = o.mat; head.Color = o.color
+                        uSavedHB[head] = nil
+                    end
+                end
+            end
+
+            if uState.fullbright then
+                Lighting.Brightness = 2.2
+                Lighting.GlobalShadows = false
+            end
+
+            if uState.skyChange then
+                Lighting.Ambient = Color3.fromHSV((tick() * 0.1) % 1, 0.8, 0.5)
+                Lighting.OutdoorAmbient = Color3.fromHSV((tick() * 0.1 + 0.3) % 1, 0.8, 0.5)
+            end
+
+            task.wait(0.05)
+        end
+    end)
+
+    return
+end
+
+-- ==========================================================
+-- STEP 3: 10s LOADER (correct game only)
+-- ==========================================================
+local loadGui = Instance.new("ScreenGui")
+loadGui.Name = "MonochromeLoader"
+loadGui.ResetOnSpawn = false
+loadGui.DisplayOrder = 99999
+loadGui.Parent = pg
+local loadFrame = Instance.new("Frame")
+loadFrame.Size = UDim2.new(0, 340, 0, 160)
+loadFrame.Position = UDim2.new(0.5, -170, 0.5, -80)
+loadFrame.BackgroundColor3 = Color3.fromRGB(16, 20, 18)
+loadFrame.Parent = loadGui
+Instance.new("UICorner", loadFrame).CornerRadius = UDim.new(0, 14)
+local loadStroke = Instance.new("UIStroke")
+loadStroke.Color = Color3.fromRGB(16, 255, 145)
+loadStroke.Thickness = 2
+loadStroke.Parent = loadFrame
+local loadTitle = Instance.new("TextLabel")
+loadTitle.Size = UDim2.new(1, 0, 0, 40)
+loadTitle.Position = UDim2.new(0, 0, 0, 14)
+loadTitle.BackgroundTransparency = 1
+loadTitle.Text = "MONOCHROME"
+loadTitle.TextColor3 = Color3.fromRGB(16, 255, 145)
+loadTitle.Font = Enum.Font.GothamBlack
+loadTitle.TextSize = 20
+loadTitle.Parent = loadFrame
+local loadSub = Instance.new("TextLabel")
+loadSub.Size = UDim2.new(1, 0, 0, 24)
+loadSub.Position = UDim2.new(0, 0, 0, 52)
+loadSub.BackgroundTransparency = 1
+loadSub.Text = "Loading... 0%"
+loadSub.TextColor3 = Color3.fromRGB(165, 180, 168)
+loadSub.Font = Enum.Font.GothamMedium
+loadSub.TextSize = 13
+loadSub.Parent = loadFrame
+local loadBarBack = Instance.new("Frame")
+loadBarBack.Size = UDim2.new(1, -40, 0, 10)
+loadBarBack.Position = UDim2.new(0, 20, 0, 90)
+loadBarBack.BackgroundColor3 = Color3.fromRGB(40, 50, 45)
+loadBarBack.Parent = loadFrame
+Instance.new("UICorner", loadBarBack).CornerRadius = UDim.new(1, 0)
+local loadBarFill = Instance.new("Frame")
+loadBarFill.Size = UDim2.new(0, 0, 1, 0)
+loadBarFill.BackgroundColor3 = Color3.fromRGB(16, 255, 145)
+loadBarFill.Parent = loadBarBack
+Instance.new("UICorner", loadBarFill).CornerRadius = UDim.new(1, 0)
+task.spawn(function()
+    for i = 1, 100 do
+        loadBarFill.Size = UDim2.new(i / 100, 0, 1, 0)
+        loadSub.Text = string.format("Loading... %d%%", i)
+        task.wait(0.1)
+    end
 end)
+task.wait(10)
+loadGui:Destroy()
 
-local oldGui = pg:FindFirstChild("HackLandBlueRedGui")
-if oldGui then
-	pcall(function() oldGui:Destroy() end)
-end
-
-local oldFx = Workspace:FindFirstChild("HackLandBlueRedFX")
-if oldFx then
-	pcall(function() oldFx:Destroy() end)
-end
+-- ==========================================================
+-- STEP 4: MAIN MENU (MONOCHROME only)
+-- ==========================================================
+local FLY_BIND = "Monochrome_HackLandFly"
+pcall(function() RunService:UnbindFromRenderStep(FLY_BIND) end)
+local oldGui = pg:FindFirstChild("MonochromeGui")
+if oldGui then pcall(function() oldGui:Destroy() end) end
+local oldFx = Workspace:FindFirstChild("MonochromeFX")
+if oldFx then pcall(function() oldFx:Destroy() end) end
 
 local fxFolder = Instance.new("Folder")
-fxFolder.Name = "HackLandBlueRedFX"
+fxFolder.Name = "MonochromeFX"
 fxFolder.Parent = Workspace
 
-local targetHighlight = Instance.new("Highlight")
-targetHighlight.Name = "HackLandAimHighlight"
-targetHighlight.FillColor = Color3.fromRGB(255, 45, 135)
-targetHighlight.OutlineColor = Color3.fromRGB(0, 235, 255)
-targetHighlight.FillTransparency = 0.55
-targetHighlight.OutlineTransparency = 0
-targetHighlight.Enabled = false
-targetHighlight.Parent = fxFolder
-
 local gui = Instance.new("ScreenGui")
-gui.Name = "HackLandBlueRedGui"
+gui.Name = "MonochromeGui"
 gui.ResetOnSpawn = false
 gui.DisplayOrder = 9999
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = pg
 
--- Cyber-Neon Palette & Rainbow Sequencer
-local PANEL_BG = Color3.fromRGB(18, 18, 24)
-local CARD_BG = Color3.fromRGB(27, 27, 36)
-local CARD_BORDER = Color3.fromRGB(68, 68, 88)
-local TEXT_WHITE = Color3.fromRGB(248, 248, 255)
-local TEXT_SUB = Color3.fromRGB(178, 182, 204)
-local currentFxColor = Color3.fromRGB(0, 235, 255)
-local secondaryFxColor = Color3.fromRGB(255, 45, 145)
+local PANEL_BG      = Color3.fromRGB(16, 20, 18)
+local CARD_BG       = Color3.fromRGB(24, 30, 27)
+local CARD_BORDER   = Color3.fromRGB(60, 72, 64)
+local TEXT_WHITE    = Color3.fromRGB(248, 252, 248)
+local TEXT_SUB      = Color3.fromRGB(165, 180, 168)
+local currentFxColor = Color3.fromRGB(16, 255, 145)
+local secondaryFxColor = Color3.fromRGB(255, 205, 40)
 
-local CYBER_GRADIENT_SEQ = ColorSequence.new({
-	ColorSequenceKeypoint.new(0.00, Color3.fromRGB(0, 235, 255)),
-	ColorSequenceKeypoint.new(0.52, Color3.fromRGB(145, 65, 255)),
-	ColorSequenceKeypoint.new(1.00, Color3.fromRGB(255, 45, 145)),
+local EMERALD_GOLD_SEQ = ColorSequence.new({
+    ColorSequenceKeypoint.new(0.00, Color3.fromRGB(16, 255, 145)),
+    ColorSequenceKeypoint.new(0.50, Color3.fromRGB(190, 245, 70)),
+    ColorSequenceKeypoint.new(1.00, Color3.fromRGB(255, 205, 40)),
 })
 
 local function buildRainbowSequence(baseHue)
-	local stops = {}
-	local count = 6
-	for i = 0, count do
-		local t = i / count
-		local c = Color3.fromHSV((baseHue + t * 0.65) % 1, 0.92, 1)
-		table.insert(stops, ColorSequenceKeypoint.new(t, c))
-	end
-	return ColorSequence.new(stops)
+    local stops = {}
+    for i = 0, 6 do
+        local t = i / 6
+        local c = Color3.fromHSV((baseHue + t * 0.55) % 1, 0.88, 1)
+        table.insert(stops, ColorSequenceKeypoint.new(t, c))
+    end
+    return ColorSequence.new(stops)
 end
 
 local function bindButtonPress(btn, callback)
-	local lastPress = 0
-	local function fire()
-		local t = os.clock()
-		if (t - lastPress) < 0.08 then return end
-		lastPress = t
-		callback()
-	end
-	btn.Activated:Connect(fire)
-	btn.MouseButton1Click:Connect(fire)
+    local lastPress = 0
+    local function fire()
+        local t = os.clock()
+        if (t - lastPress) < 0.08 then return end
+        lastPress = t
+        callback()
+    end
+    btn.Activated:Connect(fire)
+    btn.MouseButton1Click:Connect(fire)
 end
 
--- Main Window
-local BASE_WIDTH = 640
-local BASE_HEIGHT = 350
-local MIN_WIDTH = 480
-local MIN_HEIGHT = 270
-local MAX_WIDTH = 860
-local MAX_HEIGHT = 470
+local BASE_WIDTH, BASE_HEIGHT = 640, 380
+local MIN_W, MIN_H, MAX_W, MAX_H = 460, 280, 880, 500
 
 local mainFrame = Instance.new("Frame")
-mainFrame.Name = "MainPanel"
 mainFrame.Size = UDim2.new(0, BASE_WIDTH, 0, BASE_HEIGHT)
-mainFrame.Position = UDim2.new(0.5, -BASE_WIDTH / 2, 0.5, -BASE_HEIGHT / 2)
+mainFrame.Position = UDim2.new(0.5, -BASE_WIDTH/2, 0.5, -BASE_HEIGHT/2)
 mainFrame.BackgroundColor3 = PANEL_BG
 mainFrame.BorderSizePixel = 0
 mainFrame.ClipsDescendants = true
@@ -108,2132 +544,1196 @@ local mainStroke = Instance.new("UIStroke")
 mainStroke.Thickness = 2.4
 mainStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 mainStroke.Parent = mainFrame
-
 local mainBorderGrad = Instance.new("UIGradient")
-mainBorderGrad.Color = CYBER_GRADIENT_SEQ
+mainBorderGrad.Color = EMERALD_GOLD_SEQ
 mainBorderGrad.Parent = mainStroke
 
--- Dedicated Top Drag Handle (Touch & Mouse friendly)
 local dragHandle = Instance.new("Frame")
-dragHandle.Name = "DragHandle"
 dragHandle.Size = UDim2.new(1, -24, 0, 26)
 dragHandle.Position = UDim2.new(0, 12, 0, 2)
-dragHandle.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 dragHandle.BackgroundTransparency = 1
 dragHandle.Active = true
 dragHandle.ZIndex = 15
 dragHandle.Parent = mainFrame
-
 local dragPill = Instance.new("Frame")
 dragPill.Size = UDim2.new(0, 42, 0, 4)
 dragPill.Position = UDim2.new(0.5, -21, 0, 4)
-dragPill.BackgroundColor3 = Color3.fromRGB(95, 100, 125)
+dragPill.BackgroundColor3 = Color3.fromRGB(110, 130, 115)
 dragPill.BackgroundTransparency = 0.35
-dragPill.BorderSizePixel = 0
 dragPill.Parent = dragHandle
 Instance.new("UICorner", dragPill).CornerRadius = UDim.new(1, 0)
 
--- Bottom-Right Touch & Mouse Resize Handle (Bigger / Smaller)
 local resizeHandle = Instance.new("TextButton")
-resizeHandle.Name = "ResizeHandle"
-resizeHandle.Size = UDim2.new(0, 24, 0, 24)
-resizeHandle.Position = UDim2.new(1, -24, 1, -24)
+resizeHandle.Size = UDim2.new(0, 36, 0, 36)
+resizeHandle.Position = UDim2.new(1, -36, 1, -36)
 resizeHandle.BackgroundColor3 = CARD_BG
-resizeHandle.BackgroundTransparency = 0.2
+resizeHandle.BackgroundTransparency = 0.1
 resizeHandle.Text = "↘"
 resizeHandle.TextColor3 = TEXT_WHITE
 resizeHandle.Font = Enum.Font.GothamBlack
-resizeHandle.TextSize = 13
+resizeHandle.TextSize = 18
 resizeHandle.AutoButtonColor = false
-resizeHandle.Active = true
 resizeHandle.ZIndex = 20
 resizeHandle.Parent = mainFrame
-Instance.new("UICorner", resizeHandle).CornerRadius = UDim.new(0, 7)
-
+Instance.new("UICorner", resizeHandle).CornerRadius = UDim.new(0, 9)
 local resizeStroke = Instance.new("UIStroke")
-resizeStroke.Color = Color3.fromRGB(0, 235, 255)
-resizeStroke.Thickness = 1.3
+resizeStroke.Color = currentFxColor
+resizeStroke.Thickness = 1.6
 resizeStroke.Parent = resizeHandle
 
--- Floating Circle when Closed/Minimized
 local circleBtn = Instance.new("TextButton")
-circleBtn.Name = "FloatingCircle"
 circleBtn.Size = UDim2.new(0, 58, 0, 58)
 circleBtn.Position = UDim2.new(0, 24, 0.5, -29)
 circleBtn.BackgroundColor3 = PANEL_BG
-circleBtn.Text = "HL"
+circleBtn.Text = "MONO"
 circleBtn.TextColor3 = TEXT_WHITE
 circleBtn.Font = Enum.Font.GothamBlack
-circleBtn.TextSize = 18
+circleBtn.TextSize = 14
 circleBtn.Visible = false
-circleBtn.Active = true
 circleBtn.ZIndex = 25
 circleBtn.Parent = gui
 Instance.new("UICorner", circleBtn).CornerRadius = UDim.new(1, 0)
-
 local circleStroke = Instance.new("UIStroke")
 circleStroke.Thickness = 2.6
 circleStroke.Parent = circleBtn
-
 local circleGrad = Instance.new("UIGradient")
-circleGrad.Color = CYBER_GRADIENT_SEQ
+circleGrad.Color = EMERALD_GOLD_SEQ
 circleGrad.Parent = circleStroke
 
--- Left Navigation Column
 local leftRail = Instance.new("Frame")
-leftRail.Name = "LeftRail"
-leftRail.Size = UDim2.new(0, 195, 1, -24)
+leftRail.Size = UDim2.new(0, 190, 1, -24)
 leftRail.Position = UDim2.new(0, 12, 0, 12)
 leftRail.BackgroundTransparency = 1
-leftRail.ClipsDescendants = true
 leftRail.Parent = mainFrame
 
--- Brand Header
 local brandRow = Instance.new("Frame")
 brandRow.Size = UDim2.new(1, 0, 0, 42)
-brandRow.Position = UDim2.new(0, 0, 0, 0)
 brandRow.BackgroundTransparency = 1
 brandRow.Parent = leftRail
-
 local badgeFrame = Instance.new("Frame")
 badgeFrame.Size = UDim2.new(0, 40, 0, 40)
 badgeFrame.Position = UDim2.new(0, 2, 0, 1)
-badgeFrame.BackgroundColor3 = Color3.fromRGB(14, 14, 20)
+badgeFrame.BackgroundColor3 = Color3.fromRGB(12, 16, 14)
 badgeFrame.Parent = brandRow
 Instance.new("UICorner", badgeFrame).CornerRadius = UDim.new(1, 0)
-
 local badgeStroke = Instance.new("UIStroke")
 badgeStroke.Thickness = 2
-badgeStroke.Color = Color3.fromRGB(0, 230, 255)
+badgeStroke.Color = currentFxColor
 badgeStroke.Parent = badgeFrame
-
 local badgeLabel = Instance.new("TextLabel")
 badgeLabel.Size = UDim2.new(1, 0, 1, 0)
 badgeLabel.BackgroundTransparency = 1
-badgeLabel.Text = "HL"
-badgeLabel.TextColor3 = Color3.fromRGB(0, 235, 255)
+badgeLabel.Text = "M"
+badgeLabel.TextColor3 = currentFxColor
 badgeLabel.Font = Enum.Font.GothamBlack
 badgeLabel.TextSize = 14
 badgeLabel.Parent = badgeFrame
-
 local brandTitle = Instance.new("TextLabel")
 brandTitle.Size = UDim2.new(1, -50, 1, 0)
 brandTitle.Position = UDim2.new(0, 50, 0, 0)
 brandTitle.BackgroundTransparency = 1
-brandTitle.Text = "HACKLAND"
+brandTitle.Text = "MONOCHROME"
 brandTitle.TextColor3 = TEXT_WHITE
 brandTitle.Font = Enum.Font.GothamBlack
-brandTitle.TextSize = 18
+brandTitle.TextSize = 14
 brandTitle.TextXAlignment = Enum.TextXAlignment.Left
 brandTitle.Parent = brandRow
 
--- Nav Buttons Container
 local navListFrame = Instance.new("ScrollingFrame")
 navListFrame.Size = UDim2.new(1, 0, 1, -46)
 navListFrame.Position = UDim2.new(0, 0, 0, 46)
 navListFrame.BackgroundTransparency = 1
-navListFrame.BorderSizePixel = 0
 navListFrame.ScrollBarThickness = 3
 navListFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
 navListFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
-navListFrame.ClipsDescendants = true
 navListFrame.Parent = leftRail
+Instance.new("UIListLayout", navListFrame).Padding = UDim.new(0, 5)
 
-local navLayout = Instance.new("UIListLayout")
-navLayout.Padding = UDim.new(0, 5)
-navLayout.FillDirection = Enum.FillDirection.Vertical
-navLayout.Parent = navListFrame
-
--- Vertical Divider Line
 local divider = Instance.new("Frame")
 divider.Size = UDim2.new(0, 2, 1, -24)
-divider.Position = UDim2.new(0, 214, 0, 12)
-divider.BackgroundColor3 = Color3.fromRGB(45, 45, 60)
-divider.BorderSizePixel = 0
+divider.Position = UDim2.new(0, 210, 0, 12)
+divider.BackgroundColor3 = Color3.fromRGB(45, 55, 48)
 divider.Parent = mainFrame
 
--- Right Feature Pane
 local rightPane = Instance.new("Frame")
-rightPane.Name = "RightPane"
-rightPane.Size = UDim2.new(1, -234, 1, -24)
-rightPane.Position = UDim2.new(0, 224, 0, 12)
+rightPane.Size = UDim2.new(1, -230, 1, -24)
+rightPane.Position = UDim2.new(0, 220, 0, 12)
 rightPane.BackgroundTransparency = 1
-rightPane.ClipsDescendants = true
 rightPane.Parent = mainFrame
 
--- States
 local states = {
-	fly = false,
-	freeLookFly = false,
-	flyFx = true,
-	speedFx = true,
-	charAnim = true,
-	godMode = false,
-	antiFreeze = false,
-	aimLock = false,
-	autoFace = false,
-	orbitTarget = false,
-	noclip = false,
-	speedBoost = false,
-	highJump = false,
-	infJump = false,
-	selectObjectMode = false,
-	zeroGrav = false,
-	antiFling = false,
-	xray = false,
-	esp = false,
-	fullbright = false,
-	fovBoost = false,
-	rainbowMenu = false,
-	moveFx = true,
+    silentMode = false,
+    monsterBlind = false,
+    godMode = true,
+    monsterESP = false,
+    keyESP = false,
+    elevatorESP = false,
+    drawerESP = false,
+    codeESP = false,
+    lockESP = false,
+    itemESP = false,
+    playerESP = false,
+    friendESP = false,
+    espLines = false,
+    allESP = false,
+    fullbright = false,
+    removeVHS = false,
+    speed = false,
+    highJump = false,
+    fly = false,
+    noclip = false,
+    tornado = false,
+    paintMode = false,
+    confetti = false,
+    freezeMonster = false,
+    xray = false,
+    invisible = false,
+    spinPlayer = false,
+    balloonMode = false,
+    rainbowUI = false,
+    rainbowWorld = false,
+    monsterGiant = false,
+    monsterTiny = false,
+    monsterTornado = false,
 }
 
-local flySpeeds = { 160, 280, 420 }
+local flySpeeds = { 135, 240, 360 }
 local flySpeedIndex = 1
-local sizePresets = { 0.85, 1.0, 1.2 }
-local sizePresetIndex = 2
-local aimBones = { "Head", "HumanoidRootPart" }
-local aimBoneIndex = 1
-local strafeDir = 1
-local orbitAngle = 0
 local flyAtt, flyLv = nil, nil
-local wingModel = nil
-local angelWingEntries = {}
-local haloPart = nil
 local savedCollide = {}
-local savedSpot = nil
-local selectedPart = nil
-local savedXray = {}
-local spawnedParts = {}
-local savedMotorC0 = {}
+local savedAnchors = {}
+local savedTransparency = {}
+local savedMonsterSize = nil
+local savedToolNames = {}
+local lastDeathCFrame = nil
+local lastKnownAliveCFrame = nil
+local reviveToken = 0
+local reviveTargetCf = nil
+local reviveUntil = 0
+local lastItemSnapshotTime = 0
+local tornadoAngle = 0
+local lastConfettiTime = 0
 local isMinimized = false
 local cardUpdaters = {}
 local allGradients = { mainBorderGrad, circleGrad }
-local lastStepFxTime = 0
-local lastFlyRingTime = 0
-local lastFlyStreakTime = 0
-local lastSpeedFxTime = 0
-local lastInfJumpTime = 0
-local speedKickUntil = 0
-local humStateConn = nil
-local godHealthConn = nil
 
-local function isFlyingActive()
-	return states.fly or states.freeLookFly
+local function getRoot(char)
+    return char and (char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso"))
 end
 
 local function isTyping()
-	return UserInputService:GetFocusedTextBox() ~= nil
+    return UserInputService:GetFocusedTextBox() ~= nil
 end
 
-local function setMenuSize(width, height)
-	local clampedW = math.clamp(math.floor(width), MIN_WIDTH, MAX_WIDTH)
-	local clampedH = math.clamp(math.floor(height), MIN_HEIGHT, MAX_HEIGHT)
-	mainFrame.Size = UDim2.new(0, clampedW, 0, clampedH)
+local function setMenuSize(w, h)
+    mainFrame.Size = UDim2.new(0, math.clamp(math.floor(w), MIN_W, MAX_W), 0, math.clamp(math.floor(h), MIN_H, MAX_H))
 end
 
 local function setMenuOpen(open)
-	isMinimized = not open
-	if open then
-		mainFrame.Position = circleBtn.Position
-		circleBtn.Visible = false
-		mainFrame.Visible = true
-	else
-		circleBtn.Position = mainFrame.Position
-		mainFrame.Visible = false
-		circleBtn.Visible = true
-	end
+    isMinimized = not open
+    if open then
+        mainFrame.Position = circleBtn.Position
+        circleBtn.Visible = false
+        mainFrame.Visible = true
+    else
+        circleBtn.Position = mainFrame.Position
+        mainFrame.Visible = false
+        circleBtn.Visible = true
+    end
 end
 
--- God Mode Controller
-local function disconnectGodHealthConn()
-	if godHealthConn then
-		godHealthConn:Disconnect()
-		godHealthConn = nil
-	end
-end
-
-local function applyGodModeToHumanoid(hum, enabled)
-	if not hum then return end
-	pcall(function()
-		hum:SetStateEnabled(Enum.HumanoidStateType.Dead, not enabled)
-	end)
-	if enabled then
-		if hum.MaxHealth < 100 or hum.MaxHealth == math.huge then
-			hum.MaxHealth = 100
-		end
-		hum.Health = hum.MaxHealth
-		disconnectGodHealthConn()
-		godHealthConn = hum.HealthChanged:Connect(function(newHealth)
-			if not states.godMode then return end
-			local maxHp = hum.MaxHealth
-			if maxHp <= 0 or maxHp == math.huge then
-				maxHp = 100
-				hum.MaxHealth = maxHp
-			end
-			if newHealth < maxHp then
-				hum.Health = maxHp
-			end
-		end)
-	else
-		disconnectGodHealthConn()
-	end
-end
-
-local function setGodMode(enabled)
-	states.godMode = enabled
-	local char = player.Character
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	applyGodModeToHumanoid(hum, enabled)
-end
-
--- Anti-Freeze Controller (Unanchors character parts & restores movement/states)
-local function updateAntiFreeze(char, hum, flyingNow)
-	if not states.antiFreeze then return end
-	if char then
-		for _, desc in ipairs(char:GetDescendants()) do
-			if desc:IsA("BasePart") and desc.Anchored then
-				desc.Anchored = false
-			end
-		end
-	end
-	if hum then
-		if not flyingNow and hum.PlatformStand then
-			hum.PlatformStand = false
-		end
-		local expectedSpeed = states.speedBoost and 120 or 16
-		if hum.WalkSpeed <= 1 then
-			hum.WalkSpeed = expectedSpeed
-		end
-		local expectedJump = states.highJump and 130 or 50
-		if hum.UseJumpPower and hum.JumpPower <= 1 then
-			hum.JumpPower = expectedJump
-		end
-	end
-end
-
--- Huge Layered Angel Wings & Halo System (Pops out when Hyper Fly is enabled)
-local function destroyFlightWings()
-	if wingModel then
-		pcall(function() wingModel:Destroy() end)
-		wingModel = nil
-	end
-	table.clear(angelWingEntries)
-	haloPart = nil
-end
-
-local function createFlightWings(char)
-	destroyFlightWings()
-	if not char then return end
-	local anchor = char:FindFirstChild("UpperTorso")
-		or char:FindFirstChild("Torso")
-		or char:FindFirstChild("HumanoidRootPart")
-	local head = char:FindFirstChild("Head")
-	if not anchor then return end
-
-	local model = Instance.new("Model")
-	model.Name = "HackLandAngelWings"
-	model.Parent = char
-
-	if head then
-		local halo = Instance.new("Part")
-		halo.Name = "AngelHalo"
-		halo.Shape = Enum.PartType.Cylinder
-		halo.Material = Enum.Material.Neon
-		halo.Color = currentFxColor
-		halo.Transparency = 0.1
-		halo.Size = Vector3.new(0.22, 3.2, 3.2)
-		halo.CanCollide = false
-		halo.Massless = true
-		halo.Parent = model
-
-		local haloJoint = Instance.new("Motor6D")
-		haloJoint.Name = "WingRootJoint"
-		haloJoint.Part0 = head
-		haloJoint.Part1 = halo
-		haloJoint.C0 = CFrame.new(0, 1.35, 0) * CFrame.Angles(0, 0, math.rad(90))
-		haloJoint.Parent = halo
-		haloPart = halo
-	end
-
-	local featherSpecs = {
-		{ name = "PrimarySweep", len = 8.4, width = 2.1, thick = 0.26, yOff = 1.15, zBack = 0.85, baseYaw = 18, baseRoll = 22, phase = 0.00, primary = true },
-		{ name = "SecondaryBlade", len = 7.2, width = 1.85, thick = 0.24, yOff = 0.35, zBack = 0.95, baseYaw = 8, baseRoll = 8, phase = 0.16, primary = false },
-		{ name = "LowerBlade", len = 5.8, width = 1.65, thick = 0.22, yOff = -0.45, zBack = 1.05, baseYaw = -4, baseRoll = -8, phase = 0.32, primary = true },
-		{ name = "InnerCovert", len = 4.2, width = 1.4, thick = 0.2, yOff = 0.65, zBack = 0.72, baseYaw = 24, baseRoll = 14, phase = 0.48, primary = false },
-	}
-
-	local sides = { -1, 1 }
-	for _, sideSign in ipairs(sides) do
-		for _, spec in ipairs(featherSpecs) do
-			local blade = Instance.new("Part")
-			blade.Name = (sideSign < 0 and "Left_" or "Right_") .. spec.name
-			blade.Size = Vector3.new(spec.len, spec.width, spec.thick)
-			blade.Material = Enum.Material.Neon
-			local usePrimary = (sideSign < 0) and spec.primary or (not spec.primary)
-			blade.Color = usePrimary and currentFxColor or secondaryFxColor
-			blade.Transparency = 0.14
-			blade.CanCollide = false
-			blade.Massless = true
-			blade.Parent = model
-
-			local joint = Instance.new("Motor6D")
-			joint.Name = "WingRootJoint"
-			joint.Part0 = anchor
-			joint.Part1 = blade
-			joint.C0 = CFrame.new(sideSign * 0.7, spec.yOff, spec.zBack)
-			joint.C1 = CFrame.new(sideSign * (spec.len * 0.48), 0, 0)
-			joint.Parent = blade
-
-			table.insert(angelWingEntries, {
-				part = blade,
-				joint = joint,
-				side = sideSign,
-				len = spec.len,
-				baseYaw = spec.baseYaw,
-				baseRoll = spec.baseRoll,
-				phase = spec.phase,
-				primary = usePrimary,
-			})
-		end
-	end
-
-	wingModel = model
-end
-
-local function updateFlightWings(now)
-	if not states.fly then
-		if wingModel then
-			destroyFlightWings()
-		end
-		return
-	end
-	local char = player.Character
-	if not char then return end
-	if not wingModel or not wingModel.Parent then
-		createFlightWings(char)
-	end
-
-	if haloPart then
-		haloPart.Color = currentFxColor
-	end
-
-	for _, entry in ipairs(angelWingEntries) do
-		if entry.part and entry.joint then
-			entry.part.Color = entry.primary and currentFxColor or secondaryFxColor
-			local flapWave = math.sin((now * 8.5) - (entry.phase * math.pi * 2))
-			local rollAngle = math.rad(entry.baseRoll) + (flapWave * 0.48)
-			local yawAngle = math.rad(entry.side * entry.baseYaw) + (flapWave * 0.12 * entry.side)
-			entry.joint.C1 = CFrame.new(entry.side * (entry.len * 0.48), 0, 0)
-				* CFrame.Angles(0, yawAngle, entry.side * rollAngle)
-		end
-	end
-end
-
--- Character Pose Animation System (R6 & R15 Motor6D C0 offsets)
-local function captureMotors(char)
-	table.clear(savedMotorC0)
-	if not char then return end
-	for _, desc in ipairs(char:GetDescendants()) do
-		if desc:IsA("Motor6D") and desc.Name ~= "WingRootJoint" then
-			savedMotorC0[desc] = desc.C0
-		end
-	end
-end
-
-local function restoreMotors(char)
-	if not char then return end
-	for motor, origC0 in pairs(savedMotorC0) do
-		if motor and motor.Parent then
-			motor.C0 = origC0
-		end
-	end
-end
-
-local function applyPoseOffset(char, name, offsetCf, alpha)
-	if not char then return end
-	local motor = char:FindFirstChild(name, true)
-	if motor and motor:IsA("Motor6D") then
-		local baseC0 = savedMotorC0[motor]
-		if not baseC0 then
-			baseC0 = motor.C0
-			savedMotorC0[motor] = baseC0
-		end
-		motor.C0 = motor.C0:Lerp(baseC0 * offsetCf, math.clamp(alpha, 0, 1))
-	end
-end
-
-local function updateCharacterPose(char, hum, now, dt, isFlying, isFastMoving, isChargePose)
-	if not char then return end
-	if next(savedMotorC0) == nil then
-		captureMotors(char)
-	end
-
-	if not states.charAnim or (not isFlying and not isFastMoving and not isChargePose) then
-		restoreMotors(char)
-		return
-	end
-
-	local a = math.clamp(dt * 14, 0, 1)
-	local wave = math.sin(now * 10)
-	local fastWave = math.sin(now * 18)
-
-	if isFlying then
-		applyPoseOffset(char, "RootJoint", CFrame.Angles(math.rad(-26), wave * 0.07, 0), a)
-		applyPoseOffset(char, "Waist", CFrame.Angles(math.rad(-16), wave * 0.05, 0), a)
-		applyPoseOffset(char, "Neck", CFrame.Angles(math.rad(20), 0, 0), a)
-
-		applyPoseOffset(char, "Right Shoulder", CFrame.Angles(math.rad(-48), 0, math.rad(34 + wave * 9)), a)
-		applyPoseOffset(char, "Left Shoulder", CFrame.Angles(math.rad(-48), 0, math.rad(-34 - wave * 9)), a)
-		applyPoseOffset(char, "RightUpperArm", CFrame.Angles(math.rad(-40), 0, math.rad(28 + wave * 7)), a)
-		applyPoseOffset(char, "LeftUpperArm", CFrame.Angles(math.rad(-40), 0, math.rad(-28 - wave * 7)), a)
-
-		applyPoseOffset(char, "Right Hip", CFrame.Angles(math.rad(-20 + wave * 7), 0, math.rad(8)), a)
-		applyPoseOffset(char, "Left Hip", CFrame.Angles(math.rad(-34 - wave * 7), 0, math.rad(-8)), a)
-		applyPoseOffset(char, "RightUpperLeg", CFrame.Angles(math.rad(-16 + wave * 7), 0, math.rad(6)), a)
-		applyPoseOffset(char, "LeftUpperLeg", CFrame.Angles(math.rad(-28 - wave * 7), 0, math.rad(-6)), a)
-	elseif isChargePose then
-		applyPoseOffset(char, "RootJoint", CFrame.Angles(math.rad(-14), 0, 0), a)
-		applyPoseOffset(char, "Waist", CFrame.Angles(math.rad(-10), 0, 0), a)
-		applyPoseOffset(char, "Right Shoulder", CFrame.Angles(math.rad(-35), 0, math.rad(22)), a)
-		applyPoseOffset(char, "Left Shoulder", CFrame.Angles(math.rad(35), 0, math.rad(-22)), a)
-		applyPoseOffset(char, "RightUpperArm", CFrame.Angles(math.rad(-28), 0, math.rad(18)), a)
-		applyPoseOffset(char, "LeftUpperArm", CFrame.Angles(math.rad(28), 0, math.rad(-18)), a)
-	elseif isFastMoving then
-		applyPoseOffset(char, "RootJoint", CFrame.Angles(math.rad(-18), fastWave * 0.1, 0), a)
-		applyPoseOffset(char, "Waist", CFrame.Angles(math.rad(-12), fastWave * 0.08, 0), a)
-		applyPoseOffset(char, "Right Shoulder", CFrame.Angles(fastWave * 0.85, 0, math.rad(16)), a)
-		applyPoseOffset(char, "Left Shoulder", CFrame.Angles(-fastWave * 0.85, 0, math.rad(-16)), a)
-		applyPoseOffset(char, "RightUpperArm", CFrame.Angles(fastWave * 0.75, 0, math.rad(14)), a)
-		applyPoseOffset(char, "LeftUpperArm", CFrame.Angles(-fastWave * 0.75, 0, math.rad(-14)), a)
-		applyPoseOffset(char, "Right Hip", CFrame.Angles(-fastWave * 0.75, 0, 0), a)
-		applyPoseOffset(char, "Left Hip", CFrame.Angles(fastWave * 0.75, 0, 0), a)
-		applyPoseOffset(char, "RightUpperLeg", CFrame.Angles(-fastWave * 0.65, 0, 0), a)
-		applyPoseOffset(char, "LeftUpperLeg", CFrame.Angles(fastWave * 0.65, 0, 0), a)
-	end
-end
-
--- Visual Effects Helpers (Ground rings, movement pulses, 3D flight FX, and speed animations)
-local function spawnJumpRing(originPos, maxDiameter, duration, colorOverride)
-	local ring = Instance.new("Part")
-	ring.Name = "JumpShockRing"
-	ring.Shape = Enum.PartType.Cylinder
-	ring.Material = Enum.Material.Neon
-	ring.Color = colorOverride or currentFxColor
-	ring.Anchored = true
-	ring.CanCollide = false
-	ring.Transparency = 0.12
-	ring.Size = Vector3.new(0.35, 2.2, 2.2)
-	ring.CFrame = CFrame.new(originPos - Vector3.new(0, 2.4, 0)) * CFrame.Angles(0, 0, math.rad(90))
-	ring.Parent = fxFolder
-
-	local tw = TweenService:Create(
-		ring,
-		TweenInfo.new(duration or 0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-		{ Size = Vector3.new(0.08, maxDiameter or 18, maxDiameter or 18), Transparency = 1 }
-	)
-	tw:Play()
-	tw.Completed:Connect(function()
-		pcall(function() ring:Destroy() end)
-	end)
-end
-
-local function triggerSpeedStartAnimation(hrp)
-	if not hrp or not hrp.Parent then return end
-	speedKickUntil = os.clock() + 0.75
-	spawnJumpRing(hrp.Position, 20, 0.35, currentFxColor)
-
-	local shardCount = 6
-	for i = 1, shardCount do
-		local angle = ((i - 1) / shardCount) * math.pi * 2
-		local radial = Vector3.new(math.cos(angle), 0, math.sin(angle))
-
-		local shard = Instance.new("Part")
-		shard.Name = "SpeedChargeShard"
-		shard.Material = Enum.Material.Neon
-		shard.Color = (i % 2 == 0) and currentFxColor or secondaryFxColor
-		shard.Anchored = true
-		shard.CanCollide = false
-		shard.Transparency = 0.12
-		shard.Size = Vector3.new(0.35, 0.35, 3.6)
-
-		local startPos = hrp.Position + (radial * 2.2) + Vector3.new(0, -0.5, 0)
-		local targetPos = hrp.Position + (radial * 7.5) + Vector3.new(0, 1.4, 0)
-		shard.CFrame = CFrame.lookAt(startPos, targetPos)
-		shard.Parent = fxFolder
-
-		local tw = TweenService:Create(
-			shard,
-			TweenInfo.new(0.34, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-			{
-				CFrame = CFrame.lookAt(targetPos, targetPos + radial),
-				Size = Vector3.new(0.08, 0.08, 0.8),
-				Transparency = 1,
-			}
-		)
-		tw:Play()
-		tw.Completed:Connect(function()
-			pcall(function() shard:Destroy() end)
-		end)
-	end
-end
-
-local function spawnSpeedAnimationFx(char, hrp)
-	if not char or not hrp or not hrp.Parent then return end
-
-	local ghost = Instance.new("Part")
-	ghost.Name = "SpeedAfterimage"
-	ghost.Material = Enum.Material.Neon
-	ghost.Color = currentFxColor
-	ghost.Anchored = true
-	ghost.CanCollide = false
-	ghost.Transparency = 0.35
-	ghost.Size = Vector3.new(2.2, 3.6, 1.2)
-	ghost.CFrame = hrp.CFrame * CFrame.new((math.random() - 0.5) * 1.4, 0, 1.6)
-	ghost.Parent = fxFolder
-
-	local ghostTw = TweenService:Create(
-		ghost,
-		TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-		{ Transparency = 1, Size = Vector3.new(2.8, 4.2, 0.3) }
-	)
-	ghostTw:Play()
-	ghostTw.Completed:Connect(function()
-		pcall(function() ghost:Destroy() end)
-	end)
-
-	local side = (math.random() < 0.5) and -1 or 1
-	local streak = Instance.new("Part")
-	streak.Name = "SpeedSlashStreak"
-	streak.Material = Enum.Material.Neon
-	streak.Color = secondaryFxColor
-	streak.Anchored = true
-	streak.CanCollide = false
-	streak.Transparency = 0.15
-	streak.Size = Vector3.new(0.3, 0.3, 7.5)
-	local offset = hrp.CFrame.RightVector * (side * (2.6 + math.random() * 1.6))
-		+ Vector3.new(0, (math.random() - 0.5) * 2.2, 0)
-	local forward = hrp.CFrame.LookVector
-	local startCf = CFrame.lookAt(hrp.Position + offset, hrp.Position + offset + forward)
-	streak.CFrame = startCf
-	streak.Parent = fxFolder
-
-	local streakTw = TweenService:Create(
-		streak,
-		TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-		{ CFrame = startCf * CFrame.new(0, 0, -6.5), Size = Vector3.new(0.08, 0.08, 1.5), Transparency = 1 }
-	)
-	streakTw:Play()
-	streakTw.Completed:Connect(function()
-		pcall(function() streak:Destroy() end)
-	end)
-end
-
-local function spawnFlySlipstreamRing(hrp, moveDir)
-	if not hrp or not hrp.Parent then return end
-
-	local ring = Instance.new("Part")
-	ring.Name = "FlySlipstreamRing"
-	ring.Shape = Enum.PartType.Cylinder
-	ring.Material = Enum.Material.Neon
-	ring.Color = currentFxColor
-	ring.Anchored = true
-	ring.CanCollide = false
-	ring.Transparency = 0.18
-	ring.Size = Vector3.new(0.3, 3.2, 3.2)
-
-	local forward = (moveDir and moveDir.Magnitude > 0.05) and moveDir.Unit or hrp.CFrame.LookVector
-	local orientCf = CFrame.lookAt(hrp.Position - (forward * 2.2), hrp.Position + forward) * CFrame.Angles(0, math.rad(90), 0)
-	ring.CFrame = orientCf
-	ring.Parent = fxFolder
-
-	local tw = TweenService:Create(
-		ring,
-		TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-		{ Size = Vector3.new(0.08, 12.5, 12.5), Transparency = 1 }
-	)
-	tw:Play()
-	tw.Completed:Connect(function()
-		pcall(function() ring:Destroy() end)
-	end)
-end
-
-local function spawnFlyWingStreaks(hrp, moveDir)
-	if not hrp or not hrp.Parent then return end
-
-	local forward = (moveDir and moveDir.Magnitude > 0.05) and moveDir.Unit or hrp.CFrame.LookVector
-	local right = hrp.CFrame.RightVector
-	local sides = { -1, 1 }
-
-	for _, side in ipairs(sides) do
-		local streak = Instance.new("Part")
-		streak.Name = "FlyWingStreak"
-		streak.Material = Enum.Material.Neon
-		streak.Color = (side > 0) and currentFxColor or secondaryFxColor
-		streak.Anchored = true
-		streak.CanCollide = false
-		streak.Transparency = 0.15
-		streak.Size = Vector3.new(0.45, 0.45, 5.5)
-
-		local wingOffset = (right * side * 3.8) - (forward * 2.0) + Vector3.new(0, (math.random() - 0.5) * 1.1, 0)
-		local startCf = CFrame.lookAt(hrp.Position + wingOffset, hrp.Position + wingOffset + forward)
-		streak.CFrame = startCf
-		streak.Parent = fxFolder
-
-		local endCf = startCf * CFrame.new(side * 1.6, (math.random() - 0.5) * 1.4, -8.0)
-		local tw = TweenService:Create(
-			streak,
-			TweenInfo.new(0.26, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-			{ CFrame = endCf, Size = Vector3.new(0.08, 0.08, 1.2), Transparency = 1 }
-		)
-		tw:Play()
-		tw.Completed:Connect(function()
-			pcall(function() streak:Destroy() end)
-		end)
-	end
-end
-
-local function spawnMovePulse(hrp)
-	if not hrp or not hrp.Parent then return end
-
-	local orb = Instance.new("Part")
-	orb.Name = "MoveTrailOrb"
-	orb.Shape = Enum.PartType.Ball
-	orb.Material = Enum.Material.Neon
-	orb.Color = currentFxColor
-	orb.Anchored = true
-	orb.CanCollide = false
-	orb.Transparency = 0.2
-	orb.Size = Vector3.new(1.3, 1.3, 1.3)
-
-	local jitter = Vector3.new(
-		(math.random() - 0.5) * 2.4,
-		(math.random() - 0.5) * 1.6 - 0.6,
-		(math.random() - 0.5) * 2.4
-	)
-	local startPos = hrp.Position + jitter
-	orb.Position = startPos
-	orb.Parent = fxFolder
-
-	local burstTarget = startPos + Vector3.new(
-		(math.random() - 0.5) * 4.5,
-		math.random() * 2.6 + 0.6,
-		(math.random() - 0.5) * 4.5
-	)
-
-	local tw = TweenService:Create(
-		orb,
-		TweenInfo.new(0.38, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-		{ Position = burstTarget, Size = Vector3.new(0.1, 0.1, 0.1), Transparency = 1 }
-	)
-	tw:Play()
-	tw.Completed:Connect(function()
-		pcall(function() orb:Destroy() end)
-	end)
-end
-
-local function hookCharacterJumpFx(char)
-	if humStateConn then
-		humStateConn:Disconnect()
-		humStateConn = nil
-	end
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	if not hum then return end
-
-	humStateConn = hum.StateChanged:Connect(function(_, newState)
-		if not states.moveFx then return end
-		local hrp = char:FindFirstChild("HumanoidRootPart")
-		if not hrp then return end
-
-		if newState == Enum.HumanoidStateType.Jumping then
-			spawnJumpRing(hrp.Position, 18, 0.34)
-			spawnMovePulse(hrp)
-			spawnMovePulse(hrp)
-		elseif newState == Enum.HumanoidStateType.Landed then
-			spawnJumpRing(hrp.Position, 14, 0.28)
-		end
-	end)
-end
-
--- Infinity Jump Controller (Works with Spacebar & Mobile/Gamepad JumpRequest)
-local function performInfinityJump()
-	if not states.infJump or isFlyingActive() or isTyping() then return end
-	local now = os.clock()
-	if (now - lastInfJumpTime) < 0.14 then return end
-
-	local char = player.Character
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	local hrp = char and char:FindFirstChild("HumanoidRootPart")
-	if not hum or not hrp or hum.Health <= 0 or hum.PlatformStand then return end
-
-	lastInfJumpTime = now
-	local jumpVel = hum.UseJumpPower and hum.JumpPower or math.sqrt(2 * Workspace.Gravity * hum.JumpHeight)
-	if jumpVel <= 0 then
-		jumpVel = 50
-	end
-
-	hrp.AssemblyLinearVelocity = Vector3.new(hrp.AssemblyLinearVelocity.X, jumpVel, hrp.AssemblyLinearVelocity.Z)
-	pcall(function()
-		hum:ChangeState(Enum.HumanoidStateType.Jumping)
-	end)
-
-	if states.moveFx then
-		spawnJumpRing(hrp.Position, 16, 0.30, secondaryFxColor)
-		spawnMovePulse(hrp)
-	end
-end
-
--- Fly Controller
 local function cleanupFly()
-	if not states.fly then
-		destroyFlightWings()
-	end
-	if flyLv then
-		pcall(function() flyLv:Destroy() end)
-		flyLv = nil
-	end
-	if flyAtt then
-		pcall(function() flyAtt:Destroy() end)
-		flyAtt = nil
-	end
-	local char = player.Character
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	if hum then
-		pcall(function()
-			hum.PlatformStand = false
-			hum:ChangeState(Enum.HumanoidStateType.GettingUp)
-		end)
-	end
+    if flyLv then pcall(function() flyLv:Destroy() end); flyLv = nil end
+    if flyAtt then pcall(function() flyAtt:Destroy() end); flyAtt = nil end
+    local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+    if hum then
+        pcall(function()
+            hum.PlatformStand = false
+            hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+        end)
+    end
 end
 
 local function ensureFly(hrp)
-	if not hrp or not hrp.Parent then return end
-	if flyAtt and flyAtt.Parent == hrp and flyLv and flyLv.Parent == hrp then
-		return
-	end
-	cleanupFly()
-
-	local att = Instance.new("Attachment")
-	att.Name = "HL_V3_FlyAtt"
-	att.Parent = hrp
-
-	local lv = Instance.new("LinearVelocity")
-	lv.Name = "HL_V3_FlyLv"
-	lv.Attachment0 = att
-	lv.ForceLimitMode = Enum.ForceLimitMode.Magnitude
-	lv.MaxForce = 1e8
-	lv.VectorVelocity = Vector3.zero
-	lv.RelativeTo = Enum.ActuatorRelativeTo.World
-	lv.Parent = hrp
-
-	flyAtt = att
-	flyLv = lv
+    if not hrp or not hrp.Parent then return end
+    if flyAtt and flyAtt.Parent == hrp and flyLv and flyLv.Parent == hrp then return end
+    cleanupFly()
+    local att = Instance.new("Attachment")
+    att.Parent = hrp
+    local lv = Instance.new("LinearVelocity")
+    lv.Attachment0 = att
+    lv.ForceLimitMode = Enum.ForceLimitMode.Magnitude
+    lv.MaxForce = 1e7
+    lv.VectorVelocity = Vector3.zero
+    lv.RelativeTo = Enum.ActuatorRelativeTo.World
+    lv.Parent = hrp
+    flyAtt, flyLv = att, lv
 end
 
-local function restoreCollisions(char)
-	if not char then return end
-	for part, oldVal in pairs(savedCollide) do
-		if part and part.Parent then
-			part.CanCollide = oldVal
-		end
-	end
-	table.clear(savedCollide)
-	for _, p in ipairs(char:GetDescendants()) do
-		if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" then
-			p.CanCollide = true
-		end
-	end
+local function spawnRing(pos, size, color)
+    local ring = Instance.new("Part")
+    ring.Shape = Enum.PartType.Cylinder
+    ring.Material = Enum.Material.Neon
+    ring.Color = color or currentFxColor
+    ring.Anchored = true
+    ring.CanCollide = false
+    ring.Transparency = 0.15
+    ring.Size = Vector3.new(0.35, 2.2, 2.2)
+    ring.CFrame = CFrame.new(pos - Vector3.new(0, 2.4, 0)) * CFrame.Angles(0, 0, math.rad(90))
+    ring.Parent = fxFolder
+    local tw = TweenService:Create(ring, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        Size = Vector3.new(0.08, size or 18, size or 18),
+        Transparency = 1,
+    })
+    tw:Play()
+    tw.Completed:Connect(function() pcall(function() ring:Destroy() end) end)
 end
 
-local function spawnDashShockwave(originPos)
-	spawnJumpRing(originPos + Vector3.new(0, 0.9, 0), 22, 0.34)
+local function getNearbyParts(maxDist)
+    local char = player.Character
+    local hrp = getRoot(char)
+    if not hrp then return {} end
+    local list = {}
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+        if obj:IsA("BasePart") and not obj.Anchored and not obj:IsDescendantOf(fxFolder) and not (char and obj:IsDescendantOf(char)) then
+            local d = (obj.Position - hrp.Position).Magnitude
+            if d <= maxDist then table.insert(list, obj) end
+        end
+    end
+    return list
 end
 
-local function spawnNeonBlock(mode)
-	local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	if not hrp then return end
-
-	local p = Instance.new("Part")
-	if mode == "pillar" then
-		p.Name = "HackLandNeonPillar"
-		p.Size = Vector3.new(5, 16, 5)
-		p.Position = hrp.Position + (hrp.CFrame.LookVector * 10) + Vector3.new(0, 5.5, 0)
-		p.Color = secondaryFxColor
-	elseif mode == "bridge" then
-		p.Name = "HackLandNeonBridge"
-		p.Size = Vector3.new(8, 1.5, 22)
-		p.Position = hrp.Position + (hrp.CFrame.LookVector * 14) - Vector3.new(0, 1.2, 0)
-		p.Color = currentFxColor
-	else
-		p.Name = "HackLandSpawnedBlock"
-		p.Size = Vector3.new(7, 1.5, 7)
-		p.Position = hrp.Position + (hrp.CFrame.LookVector * 8) - Vector3.new(0, 1, 0)
-		p.Color = Color3.fromRGB(145, 65, 255)
-	end
-	p.Anchored = true
-	p.Material = Enum.Material.Neon
-	p.Parent = fxFolder
-	table.insert(spawnedParts, p)
+local function findMonster()
+    local ver = Workspace:FindFirstChild("VER", true)
+    if ver then return ver end
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+        if obj:IsA("Model") and obj ~= player.Character then
+            local n = obj.Name:lower()
+            if n == "ver" or n:find("monster") or n:find("entity") or n:find("shadow") or n:find("stalker") or n:find("lurker") then
+                return obj
+            end
+        end
+    end
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+        if obj:IsA("Model") and obj ~= player.Character and obj:FindFirstChildOfClass("Humanoid") then
+            return obj
+        end
+    end
+    return nil
 end
 
-local function setXray(enabled)
-	if enabled then
-		for _, desc in ipairs(Workspace:GetDescendants()) do
-			if desc:IsA("BasePart") and not desc:IsDescendantOf(fxFolder) and not (player.Character and desc:IsDescendantOf(player.Character)) then
-				if savedXray[desc] == nil then
-					savedXray[desc] = desc.LocalTransparencyModifier
-				end
-				if desc.Transparency < 0.65 then
-					desc.LocalTransparencyModifier = 0.65
-				end
-			end
-		end
-	else
-		for part, orig in pairs(savedXray) do
-			if part and part.Parent then
-				part.LocalTransparencyModifier = orig
-			end
-		end
-		table.clear(savedXray)
-	end
+-- ==========================================================
+-- STRONG SILENT MODE
+-- ==========================================================
+local function isNoiseOrScary(s)
+    if not s:IsA("Sound") then return false end
+    local n = s.Name:lower()
+    return n:find("step") or n:find("foot") or n:find("run") or n:find("sprint")
+        or n:find("door") or n:find("drawer") or n:find("open") or n:find("close")
+        or n:find("jump") or n:find("land") or n:find("breath")
+        or n:find("scream") or n:find("scare") or n:find("horror") or n:find("monster")
+        or n:find("ver") or n:find("whisper") or n:find("creep") or n:find("ambient")
+        or n:find("creak") or n:find("heart")
 end
 
-local function clearEsp()
-	for _, other in ipairs(Players:GetPlayers()) do
-		if other.Character then
-			local h = other.Character:FindFirstChild("HackLandESP")
-			if h then
-				pcall(function() h:Destroy() end)
-			end
-		end
-	end
+local function applySilentMode()
+    if not states.silentMode then return end
+    local char = player.Character
+    local hrp = getRoot(char)
+    if not hrp then return end
+    for _, s in ipairs(Workspace:GetDescendants()) do
+        if s:IsA("Sound") and (s.Playing or s.IsPlaying) then
+            local parent = s.Parent
+            local pos = nil
+            if parent and parent:IsA("BasePart") then
+                pos = parent.Position
+            elseif parent and parent:IsA("Model") then
+                local r = getRoot(parent) or parent:FindFirstChildOfClass("BasePart")
+                if r then pos = r.Position end
+            end
+            if (pos and (pos - hrp.Position).Magnitude < 80) or isNoiseOrScary(s) then
+                s.Volume = 0
+            end
+        end
+    end
 end
 
-local function syncEsp()
-	clearEsp()
-	if not states.esp then return end
-	for _, other in ipairs(Players:GetPlayers()) do
-		if other ~= player and other.Character then
-			local h = Instance.new("Highlight")
-			h.Name = "HackLandESP"
-			h.Adornee = other.Character
-			h.FillColor = Color3.fromRGB(0, 235, 255)
-			h.FillTransparency = 0.6
-			h.OutlineColor = Color3.fromRGB(255, 45, 145)
-			h.Parent = other.Character
-		end
-	end
+-- ==========================================================
+-- GOD MODE + REVIVE
+-- ==========================================================
+local function enforceGodMode(char)
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if not hum then return end
+    hum.BreakJointsOnDeath = false
+    if hum.Health <= 0 then
+        hum.Health = hum.MaxHealth
+        hum:ChangeState(Enum.HumanoidStateType.Running)
+    elseif hum.Health < hum.MaxHealth then
+        hum.Health = hum.MaxHealth
+    end
 end
 
-local function getNearestPlayerTarget()
-	local char = player.Character
-	local hrp = char and char:FindFirstChild("HumanoidRootPart")
-	if not hrp then return nil, nil end
-
-	local preferredBone = aimBones[aimBoneIndex]
-	local bestPart, bestModel = nil, nil
-	local bestDist = math.huge
-
-	for _, other in ipairs(Players:GetPlayers()) do
-		if other ~= player and other.Character then
-			local hum = other.Character:FindFirstChildOfClass("Humanoid")
-			local rootRef = other.Character:FindFirstChild("HumanoidRootPart") or other.Character:FindFirstChild("Head")
-			local aimPart = other.Character:FindFirstChild(preferredBone)
-				or other.Character:FindFirstChild("Head")
-				or other.Character:FindFirstChild("HumanoidRootPart")
-			if aimPart and rootRef and (not hum or hum.Health > 0) then
-				local dist = (rootRef.Position - hrp.Position).Magnitude
-				if dist < bestDist then
-					bestDist = dist
-					bestPart = aimPart
-					bestModel = other.Character
-				end
-			end
-		end
-	end
-	return bestPart, bestModel
+local function stopDeathAnimations(char)
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    local animator = hum and hum:FindFirstChildOfClass("Animator")
+    if animator then
+        for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
+            pcall(function()
+                track:Stop(0)
+                track:Destroy()
+            end)
+        end
+    end
 end
 
-local function resetGradientPalette()
-	currentFxColor = Color3.fromRGB(0, 235, 255)
-	secondaryFxColor = Color3.fromRGB(255, 45, 145)
-	for _, grad in ipairs(allGradients) do
-		if grad and grad.Parent then
-			grad.Color = CYBER_GRADIENT_SEQ
-		end
-	end
-	badgeStroke.Color = Color3.fromRGB(0, 230, 255)
-	badgeLabel.TextColor3 = Color3.fromRGB(0, 235, 255)
-	resizeStroke.Color = Color3.fromRGB(0, 235, 255)
-	targetHighlight.FillColor = Color3.fromRGB(255, 45, 135)
-	targetHighlight.OutlineColor = Color3.fromRGB(0, 235, 255)
+local function capturePlayerItems(char)
+    table.clear(savedToolNames)
+    local backpack = player:FindFirstChildOfClass("Backpack")
+    if backpack then
+        for _, item in ipairs(backpack:GetChildren()) do
+            if item:IsA("Tool") then table.insert(savedToolNames, item.Name) end
+        end
+    end
+    if char then
+        for _, item in ipairs(char:GetChildren()) do
+            if item:IsA("Tool") then table.insert(savedToolNames, item.Name) end
+        end
+    end
 end
 
--- Tabs & Pages System
-local pages = {}
-local navButtons = {}
-local navGradients = {}
+local function restoreSavedItems(char)
+    if #savedToolNames == 0 then return end
+    local backpack = player:FindFirstChildOfClass("Backpack") or player:WaitForChild("Backpack", 5)
+    if not backpack then return end
+    for _, toolName in ipairs(savedToolNames) do
+        local existing = backpack:FindFirstChild(toolName) or (char and char:FindFirstChild(toolName))
+        if not existing then
+            local template = StarterPack:FindFirstChild(toolName)
+            if template and template:IsA("Tool") then
+                pcall(function() template:Clone().Parent = backpack end)
+            end
+        end
+    end
+end
 
-local function setNavActive(navBtn, active)
-	local grad = navGradients[navBtn]
-	if active then
-		navBtn.BackgroundColor3 = Color3.new(1, 1, 1)
-		navBtn.TextColor3 = Color3.fromRGB(12, 12, 18)
-		if grad then grad.Enabled = true end
-	else
-		navBtn.BackgroundColor3 = CARD_BG
-		navBtn.TextColor3 = TEXT_WHITE
-		if grad then grad.Enabled = false end
-	end
+local function armDeathRevive(char)
+    if not states.godMode then return end
+    local root = getRoot(char)
+    local cf = (root and root.CFrame) or lastKnownAliveCFrame
+    if not cf then return end
+    lastDeathCFrame = cf
+    reviveTargetCf = cf + Vector3.new(0, 3.5, 0)
+    reviveUntil = os.clock() + 2.8
+    stopDeathAnimations(char)
+    capturePlayerItems(char)
+end
+
+local function warpToDeathSpot(char, targetCf)
+    if not targetCf then return end
+    reviveToken += 1
+    local myToken = reviveToken
+    reviveTargetCf = targetCf + Vector3.new(0, 3.5, 0)
+    reviveUntil = os.clock() + 2.8
+
+    task.spawn(function()
+        local hum = char:WaitForChild("Humanoid", 5)
+        local hrp = char:WaitForChild("HumanoidRootPart", 5) or getRoot(char)
+        if not hrp then return end
+
+        stopDeathAnimations(char)
+        if hum and Workspace.CurrentCamera then
+            Workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+            Workspace.CurrentCamera.CameraSubject = hum
+        end
+
+        local wasAnchored = hrp.Anchored
+        pcall(function()
+            char:PivotTo(reviveTargetCf)
+            hrp.Anchored = true
+        end)
+        task.wait(0.18)
+        if reviveToken == myToken and hrp.Parent then
+            pcall(function() hrp.Anchored = wasAnchored end)
+        end
+
+        restoreSavedItems(char)
+        spawnRing(reviveTargetCf.Position, 20, currentFxColor)
+    end)
+end
+
+local function bindCharacterHooks(char)
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if hum then
+        hum.HealthChanged:Connect(function(hp)
+            if not states.godMode then return end
+            local root = getRoot(char)
+            if root and hp > 0 then lastKnownAliveCFrame = root.CFrame end
+            enforceGodMode(char)
+        end)
+        hum.StateChanged:Connect(function(_, newState)
+            if states.godMode and (newState == Enum.HumanoidStateType.Dead or newState == Enum.HumanoidStateType.Ragdoll or newState == Enum.HumanoidStateType.FallingDown) then
+                enforceGodMode(char)
+            end
+        end)
+        hum.Died:Connect(function()
+            armDeathRevive(char)
+        end)
+    end
+    if states.godMode and lastDeathCFrame then
+        warpToDeathSpot(char, lastDeathCFrame)
+    end
+end
+
+player.CharacterAdded:Connect(bindCharacterHooks)
+if player.Character then bindCharacterHooks(player.Character) end
+
+-- ==========================================================
+-- ESP HELPERS
+-- ==========================================================
+local function addESP(instance, color, text)
+    if not instance or not instance.Parent then return end
+    local existing = instance:FindFirstChild("MonochromeESP")
+    if existing then return end
+    local hl = Instance.new("Highlight")
+    hl.Name = "MonochromeESP"
+    hl.Adornee = instance
+    hl.FillColor = color or currentFxColor
+    hl.FillTransparency = 0.6
+    hl.OutlineColor = Color3.new(1, 1, 1)
+    hl.Parent = instance
+    if text then
+        local bb = Instance.new("BillboardGui")
+        bb.Name = "MonochromeESPLabel"
+        bb.Size = UDim2.new(0, 140, 0, 30)
+        bb.StudsOffset = Vector3.new(0, 3, 0)
+        bb.AlwaysOnTop = true
+        bb.Parent = instance
+        local lbl = Instance.new("TextLabel")
+        lbl.Size = UDim2.new(1, 0, 1, 0)
+        lbl.BackgroundTransparency = 1
+        lbl.Text = text
+        lbl.TextColor3 = color or currentFxColor
+        lbl.TextStrokeTransparency = 0
+        lbl.Font = Enum.Font.GothamBold
+        lbl.TextSize = 12
+        lbl.Parent = bb
+    end
+end
+
+local function clearESP()
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+        if obj.Name == "MonochromeESP" or obj.Name == "MonochromeESPLabel" then
+            pcall(function() obj:Destroy() end)
+        end
+    end
+end
+
+local function scanESP()
+    clearESP()
+    if states.monsterESP then
+        local m = findMonster()
+        if m then addESP(m, Color3.fromRGB(255, 50, 50), "MONSTER (VER)") end
+    end
+    if states.keyESP then
+        for _, obj in ipairs(Workspace:GetDescendants()) do
+            if obj:IsA("Model") and obj.Name:lower():find("hiddenkey") then
+                addESP(obj, currentFxColor, "KEY: " .. obj.Name)
+            end
+        end
+    end
+    if states.elevatorESP then
+        for _, obj in ipairs(Workspace:GetDescendants()) do
+            if obj:IsA("BasePart") and (obj.Name:lower():find("elev") or (obj.Name:lower():find("door") and obj.Name:lower():find("exit"))) then
+                addESP(obj, secondaryFxColor, "ELEVATOR")
+            end
+        end
+    end
+    if states.drawerESP then
+        for _, obj in ipairs(Workspace:GetDescendants()) do
+            if obj:IsA("BasePart") and obj.Name:lower():find("drawer") then
+                addESP(obj, Color3.fromRGB(100, 200, 255), "DRAWER")
+            end
+        end
+    end
+    if states.codeESP then
+        for _, obj in ipairs(Workspace:GetDescendants()) do
+            if obj:IsA("BasePart") and (obj.Name:lower():find("code") or obj.Name:lower():find("note") or obj.Name:lower():find("paper")) then
+                addESP(obj, secondaryFxColor, "CODE")
+            end
+        end
+    end
+    if states.lockESP then
+        for _, obj in ipairs(Workspace:GetDescendants()) do
+            if obj:IsA("BasePart") and (obj.Name:lower():find("lock") or obj.Name:lower():find("keypad")) then
+                addESP(obj, Color3.fromRGB(255, 150, 50), "LOCK")
+            end
+        end
+    end
+    if states.itemESP then
+        for _, obj in ipairs(Workspace:GetDescendants()) do
+            if obj:IsA("BasePart") and (obj.Name:lower():find("item") or obj.Name:lower():find("pickup")) then
+                addESP(obj, Color3.fromRGB(200, 100, 255), "ITEM")
+            end
+        end
+    end
+    if states.playerESP then
+        for _, p in ipairs(Players:GetPlayers()) do
+            if p ~= player and p.Character then
+                addESP(p.Character, secondaryFxColor, p.Name)
+            end
+        end
+    end
+    if states.friendESP then
+        for _, p in ipairs(Players:GetPlayers()) do
+            if p ~= player and p.Character and (p.Name:lower():find("friend") or p.DisplayName:lower():find("friend")) then
+                addESP(p.Character, Color3.fromRGB(50, 255, 100), "FRIEND: " .. p.Name)
+            end
+        end
+    end
+end
+
+-- ==========================================================
+-- TABS
+-- ==========================================================
+local pages, navButtons, navGradients = {}, {}, {}
+
+local function setNavActive(btn, active)
+    local grad = navGradients[btn]
+    if active then
+        btn.BackgroundColor3 = Color3.new(1, 1, 1)
+        btn.TextColor3 = Color3.fromRGB(10, 14, 12)
+        if grad then grad.Enabled = true end
+    else
+        btn.BackgroundColor3 = CARD_BG
+        btn.TextColor3 = TEXT_WHITE
+        if grad then grad.Enabled = false end
+    end
 end
 
 local function selectPage(name)
-	for pName, page in pairs(pages) do
-		page.Visible = (pName == name)
-	end
-	for nName, btn in pairs(navButtons) do
-		setNavActive(btn, nName == name)
-	end
+    for pName, page in pairs(pages) do page.Visible = (pName == name) end
+    for nName, btn in pairs(navButtons) do setNavActive(btn, nName == name) end
 end
 
 local function addNavTab(name, defaultActive, onClickExtra)
-	local btn = Instance.new("TextButton")
-	btn.Size = UDim2.new(1, -6, 0, 34)
-	btn.BackgroundColor3 = CARD_BG
-	btn.Text = name
-	btn.TextColor3 = TEXT_WHITE
-	btn.Font = Enum.Font.GothamBold
-	btn.TextSize = 14
-	btn.BorderSizePixel = 0
-	btn.ZIndex = 10
-	btn.Parent = navListFrame
-	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 8)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, -6, 0, 30)
+    btn.BackgroundColor3 = CARD_BG
+    btn.Text = name
+    btn.TextColor3 = TEXT_WHITE
+    btn.Font = Enum.Font.GothamBold
+    btn.TextSize = 13
+    btn.Parent = navListFrame
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 8)
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = CARD_BORDER
+    stroke.Thickness = 1.2
+    stroke.Parent = btn
+    local grad = Instance.new("UIGradient")
+    grad.Color = EMERALD_GOLD_SEQ
+    grad.Enabled = false
+    grad.Parent = btn
+    navButtons[name] = btn
+    navGradients[btn] = grad
+    table.insert(allGradients, grad)
 
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = CARD_BORDER
-	stroke.Thickness = 1.2
-	stroke.Parent = btn
+    if name ~= "Close" then
+        local scroll = Instance.new("ScrollingFrame")
+        scroll.Size = UDim2.new(1, 0, 1, 0)
+        scroll.BackgroundTransparency = 1
+        scroll.BorderSizePixel = 0
+        scroll.ScrollBarThickness = 4
+        scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+        scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+        scroll.Visible = false
+        scroll.Parent = rightPane
+        local grid = Instance.new("UIGridLayout")
+        grid.CellSize = UDim2.new(0.485, 0, 0, 76)
+        grid.CellPadding = UDim2.new(0.03, 0, 0, 8)
+        grid.SortOrder = Enum.SortOrder.LayoutOrder
+        grid.Parent = scroll
+        pages[name] = scroll
+    end
 
-	local grad = Instance.new("UIGradient")
-	grad.Color = CYBER_GRADIENT_SEQ
-	grad.Enabled = false
-	grad.Parent = btn
-
-	navButtons[name] = btn
-	navGradients[btn] = grad
-	table.insert(allGradients, grad)
-
-	if name ~= "Close" then
-		local scroll = Instance.new("ScrollingFrame")
-		scroll.Name = name .. "Page"
-		scroll.Size = UDim2.new(1, 0, 1, 0)
-		scroll.BackgroundTransparency = 1
-		scroll.BorderSizePixel = 0
-		scroll.ScrollBarThickness = 4
-		scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-		scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
-		scroll.Visible = false
-		scroll.Parent = rightPane
-
-		local grid = Instance.new("UIGridLayout")
-		grid.CellSize = UDim2.new(0.485, 0, 0, 84)
-		grid.CellPadding = UDim2.new(0.03, 0, 0, 10)
-		grid.SortOrder = Enum.SortOrder.LayoutOrder
-		grid.Parent = scroll
-
-		pages[name] = scroll
-	end
-
-	setNavActive(btn, defaultActive)
-
-	bindButtonPress(btn, function()
-		if onClickExtra then
-			onClickExtra()
-		else
-			selectPage(name)
-		end
-	end)
-
-	return btn
+    setNavActive(btn, defaultActive)
+    bindButtonPress(btn, function()
+        if onClickExtra then onClickExtra() else selectPage(name) end
+    end)
+    return btn
 end
 
--- Two-line Feature Card
 local function addFeatureCard(parentPage, titleText, descText, stateKey, onTrigger, initialLit)
-	local litDefault = initialLit == true
-	if stateKey then
-		states[stateKey] = litDefault
-	end
-
-	local card = Instance.new("TextButton")
-	card.BackgroundColor3 = litDefault and Color3.new(1, 1, 1) or CARD_BG
-	card.Text = ""
-	card.AutoButtonColor = false
-	card.BorderSizePixel = 0
-	card.Parent = parentPage
-	Instance.new("UICorner", card).CornerRadius = UDim.new(0, 8)
-
-	local cardStroke = Instance.new("UIStroke")
-	cardStroke.Color = litDefault and Color3.new(1, 1, 1) or CARD_BORDER
-	cardStroke.Thickness = 1.2
-	cardStroke.Parent = card
-
-	local cardGrad = Instance.new("UIGradient")
-	cardGrad.Color = CYBER_GRADIENT_SEQ
-	cardGrad.Enabled = litDefault
-	cardGrad.Parent = card
-	table.insert(allGradients, cardGrad)
-
-	local titleLbl = Instance.new("TextLabel")
-	titleLbl.Size = UDim2.new(1, -18, 0, 22)
-	titleLbl.Position = UDim2.new(0, 10, 0, 8)
-	titleLbl.BackgroundTransparency = 1
-	titleLbl.Text = titleText
-	titleLbl.TextColor3 = litDefault and Color3.fromRGB(12, 12, 18) or TEXT_WHITE
-	titleLbl.Font = Enum.Font.GothamBold
-	titleLbl.TextSize = 14
-	titleLbl.TextXAlignment = Enum.TextXAlignment.Left
-	titleLbl.Parent = card
-
-	local descLbl = Instance.new("TextLabel")
-	descLbl.Size = UDim2.new(1, -18, 1, -34)
-	descLbl.Position = UDim2.new(0, 10, 0, 30)
-	descLbl.BackgroundTransparency = 1
-	descLbl.Text = descText
-	descLbl.TextColor3 = litDefault and Color3.fromRGB(20, 20, 30) or TEXT_SUB
-	descLbl.Font = Enum.Font.GothamMedium
-	descLbl.TextSize = 12
-	descLbl.TextWrapped = true
-	descLbl.TextXAlignment = Enum.TextXAlignment.Left
-	descLbl.TextYAlignment = Enum.TextYAlignment.Top
-	descLbl.Parent = card
-
-	local function setCardLit(lit)
-		if lit then
-			card.BackgroundColor3 = Color3.new(1, 1, 1)
-			cardGrad.Enabled = true
-			cardStroke.Color = Color3.new(1, 1, 1)
-			titleLbl.TextColor3 = Color3.fromRGB(12, 12, 18)
-			descLbl.TextColor3 = Color3.fromRGB(20, 20, 30)
-		else
-			card.BackgroundColor3 = CARD_BG
-			cardGrad.Enabled = false
-			cardStroke.Color = CARD_BORDER
-			titleLbl.TextColor3 = TEXT_WHITE
-			descLbl.TextColor3 = TEXT_SUB
-		end
-	end
-
-	if stateKey then
-		cardUpdaters[stateKey] = setCardLit
-	end
-
-	bindButtonPress(card, function()
-		if stateKey then
-			local nextVal = not states[stateKey]
-			states[stateKey] = nextVal
-			setCardLit(nextVal)
-			if onTrigger then
-				onTrigger(nextVal, card, titleLbl, descLbl)
-			end
-		else
-			setCardLit(true)
-			task.delay(0.22, function()
-				if card and card.Parent then
-					setCardLit(false)
-				end
-			end)
-			if onTrigger then
-				onTrigger(card, titleLbl, descLbl)
-			end
-		end
-	end)
-
-	return card, titleLbl, descLbl
+    local litDefault = initialLit == true
+    if stateKey then states[stateKey] = litDefault end
+    local card = Instance.new("TextButton")
+    card.BackgroundColor3 = litDefault and Color3.new(1, 1, 1) or CARD_BG
+    card.Text = ""
+    card.AutoButtonColor = false
+    card.Parent = parentPage
+    Instance.new("UICorner", card).CornerRadius = UDim.new(0, 8)
+    local cardStroke = Instance.new("UIStroke")
+    cardStroke.Color = litDefault and Color3.new(1, 1, 1) or CARD_BORDER
+    cardStroke.Thickness = 1.2
+    cardStroke.Parent = card
+    local cardGrad = Instance.new("UIGradient")
+    cardGrad.Color = EMERALD_GOLD_SEQ
+    cardGrad.Enabled = litDefault
+    cardGrad.Parent = card
+    table.insert(allGradients, cardGrad)
+    local titleLbl = Instance.new("TextLabel")
+    titleLbl.Size = UDim2.new(1, -18, 0, 20)
+    titleLbl.Position = UDim2.new(0, 10, 0, 6)
+    titleLbl.BackgroundTransparency = 1
+    titleLbl.Text = titleText
+    titleLbl.TextColor3 = litDefault and Color3.fromRGB(10, 14, 12) or TEXT_WHITE
+    titleLbl.Font = Enum.Font.GothamBold
+    titleLbl.TextSize = 13
+    titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+    titleLbl.Parent = card
+    local descLbl = Instance.new("TextLabel")
+    descLbl.Size = UDim2.new(1, -18, 1, -30)
+    descLbl.Position = UDim2.new(0, 10, 0, 26)
+    descLbl.BackgroundTransparency = 1
+    descLbl.Text = descText
+    descLbl.TextColor3 = litDefault and Color3.fromRGB(20, 28, 22) or TEXT_SUB
+    descLbl.Font = Enum.Font.GothamMedium
+    descLbl.TextSize = 11
+    descLbl.TextWrapped = true
+    descLbl.TextXAlignment = Enum.TextXAlignment.Left
+    descLbl.TextYAlignment = Enum.TextYAlignment.Top
+    descLbl.Parent = card
+    local function setCardLit(lit)
+        if lit then
+            card.BackgroundColor3 = Color3.new(1, 1, 1)
+            cardGrad.Enabled = true
+            cardStroke.Color = Color3.new(1, 1, 1)
+            titleLbl.TextColor3 = Color3.fromRGB(10, 14, 12)
+            descLbl.TextColor3 = Color3.fromRGB(20, 28, 22)
+        else
+            card.BackgroundColor3 = CARD_BG
+            cardGrad.Enabled = false
+            cardStroke.Color = CARD_BORDER
+            titleLbl.TextColor3 = TEXT_WHITE
+            descLbl.TextColor3 = TEXT_SUB
+        end
+    end
+    if stateKey then cardUpdaters[stateKey] = setCardLit end
+    bindButtonPress(card, function()
+        if stateKey then
+            local nextVal = not states[stateKey]
+            states[stateKey] = nextVal
+            setCardLit(nextVal)
+            if onTrigger then onTrigger(nextVal, card, titleLbl, descLbl) end
+        else
+            setCardLit(true)
+            task.delay(0.22, function()
+                if card and card.Parent then setCardLit(false) end
+            end)
+            if onTrigger then onTrigger(card, titleLbl, descLbl) end
+        end
+    end)
+    return card, titleLbl, descLbl
 end
 
--- Build Navigation Tabs
-addNavTab("Main", true)
-addNavTab("PvP", false)
-addNavTab("Objects", false)
-addNavTab("Server", false)
-addNavTab("X-Ray", false)
-addNavTab("Close", false, function()
-	setMenuOpen(false)
+addNavTab("Stealth", true)
+addNavTab("ESP", false)
+addNavTab("Monster", false)
+addNavTab("Movement", false)
+addNavTab("Visuals", false)
+addNavTab("Fun", false)
+addNavTab("Settings", false)
+addNavTab("Close", false, function() setMenuOpen(false) end)
+
+-- ============== STEALTH ==============
+addFeatureCard(pages["Stealth"], "🔇 Silent Mode", "Blocks ALL noise + scary sounds", "silentMode", function(isOn)
+    if isOn then applySilentMode() end
+end, true)
+
+addFeatureCard(pages["Stealth"], "👁️ Monster Blind", "Monster can't see you", "monsterBlind", function(isOn)
+    local char = player.Character
+    if not char then return end
+    for _, part in ipairs(char:GetDescendants()) do
+        if part:IsA("BasePart") then
+            part.CanQuery = not isOn
+            part.CanTouch = not isOn
+        end
+    end
+end, true)
+
+addFeatureCard(pages["Stealth"], "🛡️ God Mode", "Heal + revive at death spot", "godMode", function(isOn)
+    if isOn then
+        capturePlayerItems(player.Character)
+        enforceGodMode(player.Character)
+    end
+end, true)
+
+addFeatureCard(pages["Stealth"], "❄️ Freeze Monster", "Anchors the monster", "freezeMonster", function(isOn)
+    local m = findMonster()
+    local root = m and (getRoot(m) or m:FindFirstChildOfClass("BasePart"))
+    if isOn == false then
+        for p, old in pairs(savedAnchors) do if p and p.Parent then p.Anchored = old end end
+        table.clear(savedAnchors)
+    elseif root then
+        savedAnchors[root] = root.Anchored
+        root.Anchored = true
+    end
 end)
 
--- Populate "Main"
-addFeatureCard(
-	pages["Main"],
-	"God Mode",
-	"Keeps health topped up when hit & blocks local death",
-	"godMode",
-	function(isOn)
-		setGodMode(isOn)
-	end
-)
-
-addFeatureCard(
-	pages["Main"],
-	"Anti-Freeze",
-	"Unanchors character & restores speed/jump if frozen locally",
-	"antiFreeze",
-	function(isOn)
-		if isOn then
-			local char = player.Character
-			local hum = char and char:FindFirstChildOfClass("Humanoid")
-			updateAntiFreeze(char, hum, isFlyingActive())
-		end
-	end
-)
-
-addFeatureCard(
-	pages["Main"],
-	"Hyper Fly",
-	"Huge angel wings + halo & fly with WASD + Space/Ctrl",
-	"fly",
-	function(isOn)
-		local char = player.Character
-		local hrp = char and char:FindFirstChild("HumanoidRootPart")
-		local hum = char and char:FindFirstChildOfClass("Humanoid")
-		if isOn then
-			if char then
-				createFlightWings(char)
-			end
-			if hrp then
-				ensureFly(hrp)
-				hrp.AssemblyLinearVelocity = Vector3.zero
-				hrp.AssemblyAngularVelocity = Vector3.zero
-				spawnJumpRing(hrp.Position, 20, 0.35)
-			end
-			if hum then
-				pcall(function()
-					hum.PlatformStand = true
-				end)
-			end
-		else
-			cleanupFly()
-			if not states.freeLookFly then
-				restoreMotors(char)
-			end
-		end
-	end
-)
-
-addFeatureCard(
-	pages["Main"],
-	"Free Look Fly",
-	"Toggle camera-aimed 3D flight on or off anytime",
-	"freeLookFly",
-	function(isOn, _, titleLbl)
-		local char = player.Character
-		local hrp = char and char:FindFirstChild("HumanoidRootPart")
-		local hum = char and char:FindFirstChildOfClass("Humanoid")
-		titleLbl.Text = isOn and "Free Look Fly [ON]" or "Free Look Fly"
-		if isOn then
-			if hrp then
-				ensureFly(hrp)
-				hrp.AssemblyLinearVelocity = Vector3.zero
-				hrp.AssemblyAngularVelocity = Vector3.zero
-			end
-			if hum then
-				pcall(function()
-					hum.PlatformStand = true
-				end)
-			end
-		else
-			if not states.fly then
-				cleanupFly()
-				restoreMotors(char)
-			end
-		end
-	end
-)
-
-addFeatureCard(
-	pages["Main"],
-	"Aim Lock",
-	"Smoothly aims camera at the nearest active player",
-	"aimLock"
-)
-
-addFeatureCard(
-	pages["Main"],
-	"Noclip",
-	"Walk through walls and obstacles freely",
-	"noclip",
-	function(isOn)
-		if not isOn then
-			restoreCollisions(player.Character)
-		end
-	end
-)
-
-addFeatureCard(
-	pages["Main"],
-	"Hyper Speed",
-	"Boosts WalkSpeed to 120 with instant charge FX",
-	"speedBoost",
-	function(isOn)
-		local char = player.Character
-		local hum = char and char:FindFirstChildOfClass("Humanoid")
-		local hrp = char and char:FindFirstChild("HumanoidRootPart")
-		if hum then
-			hum.WalkSpeed = isOn and 120 or 16
-		end
-		if isOn and hrp and states.speedFx then
-			triggerSpeedStartAnimation(hrp)
-		elseif not isOn then
-			restoreMotors(char)
-		end
-	end
-)
-
-addFeatureCard(
-	pages["Main"],
-	"High Jump",
-	"Increases jump power and height for big leaps",
-	"highJump",
-	function(isOn)
-		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-		if hum then
-			hum.UseJumpPower = true
-			hum.JumpPower = isOn and 130 or 50
-			hum.JumpHeight = isOn and 25 or 7.2
-		end
-	end
-)
-
-addFeatureCard(
-	pages["Main"],
-	"Infinity Jump",
-	"Jump endlessly in midair with Space or Jump button",
-	"infJump"
-)
-
-addFeatureCard(
-	pages["Main"],
-	"Dash Shockwave",
-	"Bursts forward with a neon shockwave ring",
-	nil,
-	function()
-		local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		if hrp then
-			spawnDashShockwave(hrp.Position)
-			hrp.CFrame = hrp.CFrame + (hrp.CFrame.LookVector * 55)
-			hrp.AssemblyLinearVelocity = Vector3.zero
-		end
-	end
-)
-
-addFeatureCard(
-	pages["Main"],
-	"Sky Launch",
-	"Blasts straight upward with a shockwave ring",
-	nil,
-	function()
-		local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		if hrp then
-			spawnJumpRing(hrp.Position, 24, 0.36)
-			hrp.CFrame = hrp.CFrame + Vector3.new(0, 65, 0)
-			hrp.AssemblyLinearVelocity = Vector3.new(0, 95, 0)
-		end
-	end
-)
-
-addFeatureCard(
-	pages["Main"],
-	"Pulse Slam",
-	"Slams downward with a wide neon shockwave",
-	nil,
-	function()
-		local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		if hrp then
-			spawnJumpRing(hrp.Position, 28, 0.38, secondaryFxColor)
-			hrp.AssemblyLinearVelocity = Vector3.new(0, -140, 0)
-		end
-	end
-)
-
-addFeatureCard(
-	pages["Main"],
-	"Save Spot",
-	"Saves your current position for quick return",
-	nil,
-	function(_, titleLbl)
-		local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		if hrp then
-			savedSpot = hrp.CFrame
-			titleLbl.Text = "Spot Saved!"
-			task.delay(0.8, function()
-				if titleLbl and titleLbl.Parent then
-					titleLbl.Text = "Save Spot"
-				end
-			end)
-		end
-	end
-)
-
-addFeatureCard(
-	pages["Main"],
-	"TP to Spot",
-	"Teleports back to your saved location",
-	nil,
-	function()
-		local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		if hrp and savedSpot then
-			spawnDashShockwave(hrp.Position)
-			hrp.CFrame = savedSpot
-			hrp.AssemblyLinearVelocity = Vector3.zero
-		end
-	end
-)
-
--- Populate "PvP"
-addFeatureCard(
-	pages["PvP"],
-	"Aim Lock",
-	"Locks camera onto nearest player with target marker",
-	"aimLock"
-)
-
-addFeatureCard(
-	pages["PvP"],
-	"Auto-Face",
-	"Turns your character toward nearest player automatically",
-	"autoFace"
-)
-
-addFeatureCard(
-	pages["PvP"],
-	"Snap Aim",
-	"Instantly snaps camera toward nearest player",
-	nil,
-	function()
-		local targetPart = getNearestPlayerTarget()
-		local cam = Workspace.CurrentCamera
-		if targetPart and cam then
-			cam.CFrame = CFrame.new(cam.CFrame.Position, targetPart.Position)
-		end
-	end
-)
-
-addFeatureCard(
-	pages["PvP"],
-	"Orbit Target",
-	"Circles around the nearest player while facing them",
-	"orbitTarget",
-	function(isOn)
-		if not isOn then
-			local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-			if hrp then
-				hrp.AssemblyLinearVelocity = Vector3.zero
-			end
-		end
-	end
-)
-
-addFeatureCard(
-	pages["PvP"],
-	"TP Behind",
-	"Warps behind the nearest player with a shockwave",
-	nil,
-	function()
-		local targetPart = getNearestPlayerTarget()
-		local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		if targetPart and hrp then
-			spawnDashShockwave(hrp.Position)
-			hrp.CFrame = CFrame.new(
-				targetPart.Position - (targetPart.CFrame.LookVector * 5) + Vector3.new(0, 1.5, 0),
-				targetPart.Position
-			)
-			hrp.AssemblyLinearVelocity = Vector3.zero
-		end
-	end
-)
-
-addFeatureCard(
-	pages["PvP"],
-	"Lock & TP",
-	"Snaps camera to nearest player and warps behind",
-	nil,
-	function()
-		local targetPart = getNearestPlayerTarget()
-		local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		local cam = Workspace.CurrentCamera
-		if targetPart and hrp then
-			spawnDashShockwave(hrp.Position)
-			hrp.CFrame = CFrame.new(
-				targetPart.Position - (targetPart.CFrame.LookVector * 5) + Vector3.new(0, 1.5, 0),
-				targetPart.Position
-			)
-			hrp.AssemblyLinearVelocity = Vector3.zero
-			if cam then
-				cam.CFrame = CFrame.new(cam.CFrame.Position, targetPart.Position)
-			end
-		end
-	end
-)
-
-addFeatureCard(
-	pages["PvP"],
-	"Strafe Dash",
-	"Quickly dashes left/right around your nearest target",
-	nil,
-	function(_, titleLbl)
-		local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		local targetPart = getNearestPlayerTarget()
-		if hrp then
-			spawnDashShockwave(hrp.Position)
-			local sideVec = targetPart
-				and CFrame.lookAt(hrp.Position, targetPart.Position).RightVector
-				or hrp.CFrame.RightVector
-			hrp.CFrame = hrp.CFrame + (sideVec * strafeDir * 16)
-			hrp.AssemblyLinearVelocity = Vector3.zero
-			titleLbl.Text = strafeDir > 0 and "Strafe Dash [R]" or "Strafe Dash [L]"
-			strafeDir = -strafeDir
-		end
-	end
-)
-
-addFeatureCard(
-	pages["PvP"],
-	"Target: Head",
-	"Switches Aim Lock between Head and Torso/Root",
-	nil,
-	function(_, titleLbl, descLbl)
-		aimBoneIndex += 1
-		if aimBoneIndex > #aimBones then
-			aimBoneIndex = 1
-		end
-		local bone = aimBones[aimBoneIndex]
-		titleLbl.Text = bone == "Head" and "Target: Head" or "Target: Torso"
-		descLbl.Text = "Current aim lock target part: " .. bone
-	end
-)
-
--- Populate "Objects"
-addFeatureCard(
-	pages["Objects"],
-	"Create Block",
-	"Spawns a glowing neon platform ahead of you",
-	nil,
-	function()
-		spawnNeonBlock("block")
-	end
-)
-
-addFeatureCard(
-	pages["Objects"],
-	"Neon Bridge",
-	"Spawns a long neon runway slab in front of you",
-	nil,
-	function()
-		spawnNeonBlock("bridge")
-	end
-)
-
-addFeatureCard(
-	pages["Objects"],
-	"Neon Pillar",
-	"Spawns a tall neon tower/cover block ahead",
-	nil,
-	function()
-		spawnNeonBlock("pillar")
-	end
-)
-
-addFeatureCard(
-	pages["Objects"],
-	"Select Object",
-	"Click any BasePart in the world to highlight it",
-	"selectObjectMode",
-	function(isOn, _, titleLbl, descLbl)
-		if isOn then
-			titleLbl.Text = "Select Object [ON]"
-			descLbl.Text = "Click a part in the workspace to target it"
-		else
-			titleLbl.Text = "Select Object"
-			descLbl.Text = selectedPart and ("Selected: " .. selectedPart.Name) or "Click any BasePart in the world to highlight it"
-		end
-	end
-)
-
-addFeatureCard(
-	pages["Objects"],
-	"TP to Selected",
-	"Teleports right above your selected part",
-	nil,
-	function()
-		local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		if hrp and selectedPart and selectedPart.Parent then
-			hrp.CFrame = selectedPart.CFrame + Vector3.new(0, (selectedPart.Size.Y * 0.5) + 4, 0)
-			hrp.AssemblyLinearVelocity = Vector3.zero
-		end
-	end
-)
-
-addFeatureCard(
-	pages["Objects"],
-	"Rotate Selected",
-	"Spins your selected part by 45 degrees",
-	nil,
-	function()
-		if selectedPart and selectedPart.Parent then
-			selectedPart.CFrame = selectedPart.CFrame * CFrame.Angles(0, math.rad(45), 0)
-		end
-	end
-)
-
-addFeatureCard(
-	pages["Objects"],
-	"Clear Spawned",
-	"Removes all neon blocks created in this session",
-	nil,
-	function()
-		for _, p in ipairs(spawnedParts) do
-			if p and p.Parent then
-				pcall(function() p:Destroy() end)
-			end
-		end
-		table.clear(spawnedParts)
-	end
-)
-
--- Populate "Server"
-addFeatureCard(
-	pages["Server"],
-	"Fly Speed: " .. flySpeeds[flySpeedIndex],
-	"Cycles flight speed: 160 / 280 / 420",
-	nil,
-	function(_, titleLbl)
-		flySpeedIndex += 1
-		if flySpeedIndex > #flySpeeds then
-			flySpeedIndex = 1
-		end
-		titleLbl.Text = "Fly Speed: " .. flySpeeds[flySpeedIndex]
-	end
-)
-
-addFeatureCard(
-	pages["Server"],
-	"Menu Size: 1.0x",
-	"Cycles menu size (or drag bottom-right ↘ handle)",
-	nil,
-	function(_, titleLbl)
-		sizePresetIndex += 1
-		if sizePresetIndex > #sizePresets then
-			sizePresetIndex = 1
-		end
-		local mult = sizePresets[sizePresetIndex]
-		setMenuSize(BASE_WIDTH * mult, BASE_HEIGHT * mult)
-		titleLbl.Text = string.format("Menu Size: %.2gx", mult)
-	end
-)
-
-addFeatureCard(
-	pages["Server"],
-	"Zero Gravity",
-	"Sets Workspace gravity to 0 for floaty movement",
-	"zeroGrav",
-	function(isOn)
-		Workspace.Gravity = isOn and 0 or 196.2
-	end
-)
-
-addFeatureCard(
-	pages["Server"],
-	"Anti-Fling",
-	"Clamps extreme spin/velocity spikes on your root part",
-	"antiFling"
-)
-
-addFeatureCard(
-	pages["Server"],
-	"Reset All",
-	"Turns off active mods and restores defaults",
-	nil,
-	function()
-		for k in pairs(states) do
-			local keepDefault = (k == "moveFx" or k == "flyFx" or k == "speedFx" or k == "charAnim")
-			states[k] = keepDefault
-			if cardUpdaters[k] then cardUpdaters[k](keepDefault) end
-		end
-		setGodMode(false)
-		cleanupFly()
-		restoreMotors(player.Character)
-		restoreCollisions(player.Character)
-		setXray(false)
-		clearEsp()
-		resetGradientPalette()
-		setMenuSize(BASE_WIDTH, BASE_HEIGHT)
-		targetHighlight.Enabled = false
-		targetHighlight.Adornee = nil
-		Workspace.Gravity = 196.2
-		Lighting.Brightness = 1
-		Lighting.GlobalShadows = true
-		if Workspace.CurrentCamera then
-			Workspace.CurrentCamera.FieldOfView = 70
-		end
-		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-		if hum then
-			hum.WalkSpeed = 16
-			hum.UseJumpPower = true
-			hum.JumpPower = 50
-			hum.JumpHeight = 7.2
-		end
-	end
-)
-
--- Populate "X-Ray"
-addFeatureCard(
-	pages["X-Ray"],
-	"Char Anim",
-	"Animates character pose during fly, charge & sprint",
-	"charAnim",
-	function(isOn)
-		if not isOn then
-			restoreMotors(player.Character)
-		end
-	end,
-	true
-)
-
-addFeatureCard(
-	pages["X-Ray"],
-	"Speed FX",
-	"Charge animation on click + afterimages & FOV while fast",
-	"speedFx",
-	nil,
-	true
-)
-
-addFeatureCard(
-	pages["X-Ray"],
-	"Fly FX",
-	"Adds slipstream rings and wing streaks while flying",
-	"flyFx",
-	nil,
-	true
-)
-
-addFeatureCard(
-	pages["X-Ray"],
-	"Move & Jump FX",
-	"Spawns neon orbs when moving and rings when jumping",
-	"moveFx",
-	nil,
-	true
-)
-
-addFeatureCard(
-	pages["X-Ray"],
-	"Rainbow UI",
-	"Cycles neon rainbow colors across menu & accents",
-	"rainbowMenu",
-	function(isOn)
-		if not isOn then
-			resetGradientPalette()
-		end
-	end
-)
-
-addFeatureCard(
-	pages["X-Ray"],
-	"X-Ray Vision",
-	"Makes map walls semi-transparent so you can see through",
-	"xray",
-	function(isOn)
-		setXray(isOn)
-	end
-)
-
-addFeatureCard(
-	pages["X-Ray"],
-	"Player ESP",
-	"Highlights other players through walls",
-	"esp",
-	function()
-		syncEsp()
-	end
-)
-
-addFeatureCard(
-	pages["X-Ray"],
-	"Fullbright",
-	"Brightens lighting and disables shadows",
-	"fullbright",
-	function(isOn)
-		Lighting.Brightness = isOn and 2.2 or 1
-		Lighting.GlobalShadows = not isOn
-	end
-)
-
-addFeatureCard(
-	pages["X-Ray"],
-	"FOV Boost (105)",
-	"Widens camera field of view for wide flight vision",
-	"fovBoost",
-	function(isOn)
-		if Workspace.CurrentCamera then
-			Workspace.CurrentCamera.FieldOfView = isOn and 105 or 70
-		end
-	end
-)
-
-selectPage("Main")
-
--- Click-to-select object in world
-local mouse = player:GetMouse()
-pcall(function()
-	mouse.Button1Down:Connect(function()
-		if states.selectObjectMode and mouse.Target and mouse.Target:IsA("BasePart") then
-			selectedPart = mouse.Target
-			targetHighlight.FillColor = Color3.fromRGB(0, 235, 255)
-			targetHighlight.Adornee = selectedPart
-			targetHighlight.Enabled = true
-		end
-	end)
+addFeatureCard(pages["Stealth"], "🏃 Teleport Away", "Teleport up & away", nil, function()
+    local hrp = getRoot(player.Character)
+    if hrp then
+        hrp.CFrame = hrp.CFrame + Vector3.new(0, 50, 0)
+        spawnRing(hrp.Position, 30, secondaryFxColor)
+    end
 end)
 
--- Touch-safe Dragging for Main Panel & Floating Circle
-local function enableDrag(handle, target, onTapCallback)
-	local activeInput = nil
-	local dragStart = nil
-	local startPos = nil
-	local movedDistance = 0
+-- ============== ESP ==============
+addFeatureCard(pages["ESP"], "🌟 ALL ESP", "Master switch for every ESP", "allESP", function(isOn)
+    states.keyESP = isOn; states.elevatorESP = isOn; states.drawerESP = isOn
+    states.codeESP = isOn; states.lockESP = isOn; states.itemESP = isOn
+    states.monsterESP = isOn; states.playerESP = isOn; states.friendESP = isOn
+    for _, key in ipairs({ "keyESP", "elevatorESP", "drawerESP", "codeESP", "lockESP", "itemESP", "monsterESP", "playerESP", "friendESP" }) do
+        if cardUpdaters[key] then cardUpdaters[key](isOn) end
+    end
+    scanESP()
+end, true)
 
-	handle.InputBegan:Connect(function(input)
-		if activeInput ~= nil then return end
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-			activeInput = input
-			dragStart = input.Position
-			startPos = target.Position
-			movedDistance = 0
-		end
-	end)
+addFeatureCard(pages["ESP"], "👹 Monster ESP", "Highlights VER monster", "monsterESP", function() scanESP() end, true)
+addFeatureCard(pages["ESP"], "🔑 Key ESP", "Highlights HiddenKey1-4", "keyESP", function() scanESP() end, true)
+addFeatureCard(pages["ESP"], "🛗 Elevator ESP", "Highlights elevator", "elevatorESP", function() scanESP() end, true)
+addFeatureCard(pages["ESP"], "🗄️ Drawer ESP", "Highlights drawers", "drawerESP", function() scanESP() end, true)
+addFeatureCard(pages["ESP"], "🔢 Code ESP", "Highlights code notes", "codeESP", function() scanESP() end, true)
+addFeatureCard(pages["ESP"], "🔒 Lock ESP", "Highlights locks", "lockESP", function() scanESP() end, true)
+addFeatureCard(pages["ESP"], "📦 Item ESP", "Highlights items", "itemESP", function() scanESP() end, true)
+addFeatureCard(pages["ESP"], "👥 Player ESP", "Highlights players", "playerESP", function() scanESP() end, true)
+addFeatureCard(pages["ESP"], "💚 Friend ESP", "Highlights your friend", "friendESP", function() scanESP() end, true)
 
-	UserInputService.InputChanged:Connect(function(input)
-		if activeInput and input == activeInput then
-			if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-				local delta = input.Position - dragStart
-				movedDistance = delta.Magnitude
-				target.Position = UDim2.new(
-					startPos.X.Scale,
-					startPos.X.Offset + delta.X,
-					startPos.Y.Scale,
-					startPos.Y.Offset + delta.Y
-				)
-			end
-		end
-	end)
+addFeatureCard(pages["ESP"], "☀️ Fullbright", "Removes darkness", "fullbright", function(isOn)
+    Lighting.Brightness = isOn and 2.2 or 1
+    Lighting.GlobalShadows = not isOn
+    Lighting.FogEnd = isOn and 999999 or 1000
+end, true)
 
-	UserInputService.InputEnded:Connect(function(input)
-		if activeInput and input == activeInput then
-			local wasTap = movedDistance < 10
-			activeInput = nil
-			if wasTap and onTapCallback then
-				onTapCallback()
-			end
-		end
-	end)
+addFeatureCard(pages["ESP"], "📺 Remove VHS", "Disables VHS/grain", "removeVHS", function(isOn)
+    for _, e in ipairs(Lighting:GetChildren()) do
+        if e:IsA("ColorCorrectionEffect") or e:IsA("BloomEffect") then
+            e.Enabled = not isOn
+        end
+    end
+end, true)
+
+addFeatureCard(pages["ESP"], "🔍 X-Ray", "See through walls", "xray", function(isOn)
+    for _, part in ipairs(Workspace:GetDescendants()) do
+        if part:IsA("BasePart") and not part:IsDescendantOf(fxFolder) and not (player.Character and part:IsDescendantOf(player.Character)) then
+            part.LocalTransparencyModifier = isOn and 0.65 or 0
+        end
+    end
+end)
+
+-- ============== MONSTER CONTROL ==============
+addFeatureCard(pages["Monster"], "🐘 Giant Monster", "Scales monster to 3.5x", "monsterGiant", function(isOn)
+    local m = findMonster()
+    if not m then return end
+    if isOn then
+        m:ScaleTo(3.5)
+        for _, p in ipairs(m:GetDescendants()) do
+            if p:IsA("BasePart") then p.Color = Color3.fromRGB(255, 50, 50) end
+        end
+        local root = getRoot(m) or m:FindFirstChildOfClass("BasePart")
+        if root then spawnRing(root.Position, 30, secondaryFxColor) end
+    else
+        m:ScaleTo(1)
+    end
+end)
+
+addFeatureCard(pages["Monster"], "🐜 Tiny Monster", "Shrinks monster to 0.4x", "monsterTiny", function(isOn)
+    local m = findMonster()
+    if not m then return end
+    m:ScaleTo(isOn and 0.4 or 1)
+    local root = getRoot(m) or m:FindFirstChildOfClass("BasePart")
+    if isOn and root then spawnRing(root.Position, 12, currentFxColor) end
+end)
+
+addFeatureCard(pages["Monster"], "🌪️ Tornado Monster", "Spins the monster around you", "monsterTornado", function(isOn)
+    local m = findMonster()
+    local root = m and (getRoot(m) or m:FindFirstChildOfClass("BasePart"))
+    if isOn and root then spawnRing(root.Position, 25, secondaryFxColor) end
+end)
+
+addFeatureCard(pages["Monster"], "🚀 Launch Monster", "Launches monster into sky", nil, function()
+    local m = findMonster()
+    local root = m and (getRoot(m) or m:FindFirstChildOfClass("BasePart"))
+    if root then
+        root.AssemblyLinearVelocity = Vector3.new(0, 300, 0)
+        spawnRing(root.Position, 25, secondaryFxColor)
+    end
+end)
+
+addFeatureCard(pages["Monster"], "🧲 Monster To Me", "Teleports monster to you", nil, function()
+    local m = findMonster()
+    local hrp = getRoot(player.Character)
+    if m and hrp then
+        local root = getRoot(m) or m:FindFirstChildOfClass("BasePart")
+        if root then
+            root.CFrame = hrp.CFrame + Vector3.new(0, 0, 5)
+            spawnRing(root.Position, 20, secondaryFxColor)
+        end
+    end
+end)
+
+addFeatureCard(pages["Monster"], "🎪 Spin Monster", "Spins monster in place", nil, function()
+    local m = findMonster()
+    local root = m and (getRoot(m) or m:FindFirstChildOfClass("BasePart"))
+    if root then
+        root.AssemblyAngularVelocity = Vector3.new(0, 300, 0)
+    end
+end)
+
+-- ============== MOVEMENT ==============
+addFeatureCard(pages["Movement"], "🦅 HackLand Fly", "Smooth fly", "fly", function(isOn)
+    local char = player.Character
+    local hrp = getRoot(char)
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if isOn then
+        if hrp then
+            ensureFly(hrp)
+            hrp.AssemblyLinearVelocity = Vector3.zero
+            hrp.AssemblyAngularVelocity = Vector3.zero
+        end
+        if hum then pcall(function() hum.PlatformStand = true end) end
+    else
+        cleanupFly()
+    end
+end)
+
+addFeatureCard(pages["Movement"], "⚡ Speed 50", "WalkSpeed 50", "speed", function(isOn)
+    local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+    if hum then hum.WalkSpeed = isOn and 50 or 16 end
+end)
+
+addFeatureCard(pages["Movement"], "🦘 High Jump", "JumpPower 150", "highJump", function(isOn)
+    local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+    if hum then
+        hum.UseJumpPower = true
+        hum.JumpPower = isOn and 150 or 50
+    end
+end)
+
+addFeatureCard(pages["Movement"], "🚪 NoClip", "Walk through walls", "noclip", function(isOn)
+    if not isOn then
+        for p, old in pairs(savedCollide) do if p and p.Parent then p.CanCollide = old end end
+        table.clear(savedCollide)
+    end
+end)
+
+addFeatureCard(pages["Movement"], "🌀 Spin Player", "Spin your character", "spinPlayer", nil)
+
+-- ============== VISUALS ==============
+addFeatureCard(pages["Visuals"], "👻 Invisible", "Makes you invisible", "invisible", function(isOn)
+    local char = player.Character
+    if not char then return end
+    if isOn then
+        for _, part in ipairs(char:GetDescendants()) do
+            if part:IsA("BasePart") then
+                if savedTransparency[part] == nil then savedTransparency[part] = part.Transparency end
+                part.Transparency = 1
+            end
+        end
+    else
+        for p, old in pairs(savedTransparency) do if p and p.Parent then p.Transparency = old end end
+        table.clear(savedTransparency)
+    end
+end)
+
+addFeatureCard(pages["Visuals"], "🌈 Rainbow UI", "Cycles menu colors", "rainbowUI", nil)
+addFeatureCard(pages["Visuals"], "🌈 Rainbow World", "Cycles world colors", "rainbowWorld", nil)
+addFeatureCard(pages["Visuals"], "🎨 Paint Mode", "Random neon colors", "paintMode", function(isOn)
+    if isOn then
+        for _, obj in ipairs(Workspace:GetDescendants()) do
+            if obj:IsA("BasePart") and not obj:IsDescendantOf(fxFolder) then
+                obj.Color = Color3.fromHSV(math.random(), 0.9, 1)
+            end
+        end
+    end
+end)
+
+-- ============== FUN ==============
+addFeatureCard(pages["Fun"], "🌪️ Tornado", "Spins nearby objects around you", "tornado", nil)
+addFeatureCard(pages["Fun"], "🎊 Confetti", "Neon particles burst", "confetti", nil)
+addFeatureCard(pages["Fun"], "🪂 Balloon Mode", "Objects float slowly up", "balloonMode", nil)
+addFeatureCard(pages["Fun"], "💥 Nuke", "Huge blast launches everything", nil, function()
+    local hrp = getRoot(player.Character)
+    if not hrp then return end
+    spawnRing(hrp.Position, 40, secondaryFxColor)
+    for _, part in ipairs(getNearbyParts(100)) do
+        local dir = (part.Position - hrp.Position)
+        if dir.Magnitude < 0.1 then dir = Vector3.new(0, 1, 0) end
+        part.AssemblyLinearVelocity = dir.Unit * 300 + Vector3.new(0, 100, 0)
+    end
+end)
+
+-- ============== SETTINGS ==============
+addFeatureCard(pages["Settings"], "Fly Speed: 135", "Cycle 135 / 240 / 360", nil, function(_, t)
+    flySpeedIndex += 1
+    if flySpeedIndex > #flySpeeds then flySpeedIndex = 1 end
+    t.Text = "Fly Speed: " .. flySpeeds[flySpeedIndex]
+end)
+
+selectPage("Stealth")
+
+-- Apply initial-ON states
+do
+    local char = player.Character
+    if char then
+        for _, part in ipairs(char:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.CanQuery = not states.monsterBlind
+                part.CanTouch = not states.monsterBlind
+            end
+        end
+        capturePlayerItems(char)
+        enforceGodMode(char)
+    end
+    Lighting.Brightness = states.fullbright and 2.2 or 1
+    Lighting.GlobalShadows = not states.fullbright
+    Lighting.FogEnd = states.fullbright and 999999 or 1000
+    for _, e in ipairs(Lighting:GetChildren()) do
+        if e:IsA("ColorCorrectionEffect") or e:IsA("BloomEffect") then
+            e.Enabled = not states.removeVHS
+        end
+    end
+    applySilentMode()
+    scanESP()
 end
 
--- Touch-safe Resizing for Main Panel (Bigger / Smaller)
-local activeResizeInput = nil
-local resizeStartPos = nil
-local resizeStartSize = nil
+-- ==========================================================
+-- DRAG & RESIZE
+-- ==========================================================
+local function enableDrag(handle, target, onTap)
+    local active, dragStart, startPos, moved = nil, nil, nil, 0
+    handle.InputBegan:Connect(function(input)
+        if active ~= nil then return end
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            active = input; dragStart = input.Position; startPos = target.Position; moved = 0
+        end
+    end)
+    UserInputService.InputChanged:Connect(function(input)
+        if active and input == active then
+            if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+                local delta = input.Position - dragStart
+                moved = delta.Magnitude
+                target.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+            end
+        end
+    end)
+    UserInputService.InputEnded:Connect(function(input)
+        if active and input == active then
+            local wasTap = moved < 10
+            active = nil
+            if wasTap and onTap then onTap() end
+        end
+    end)
+end
 
+local resizeActive, resizeStartPos, resizeStartSize = nil, nil, nil
 resizeHandle.InputBegan:Connect(function(input)
-	if activeResizeInput ~= nil then return end
-	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-		activeResizeInput = input
-		resizeStartPos = input.Position
-		resizeStartSize = Vector2.new(mainFrame.Size.X.Offset, mainFrame.Size.Y.Offset)
-	end
+    if resizeActive ~= nil then return end
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        resizeActive = input
+        resizeStartPos = input.Position
+        resizeStartSize = Vector2.new(mainFrame.Size.X.Offset, mainFrame.Size.Y.Offset)
+    end
 end)
-
 UserInputService.InputChanged:Connect(function(input)
-	if activeResizeInput and input == activeResizeInput then
-		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-			local delta = input.Position - resizeStartPos
-			setMenuSize(resizeStartSize.X + delta.X, resizeStartSize.Y + delta.Y)
-		end
-	end
+    if resizeActive and input == resizeActive then
+        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+            local delta = input.Position - resizeStartPos
+            setMenuSize(resizeStartSize.X + delta.X, resizeStartSize.Y + delta.Y)
+        end
+    end
 end)
-
 UserInputService.InputEnded:Connect(function(input)
-	if activeResizeInput and input == activeResizeInput then
-		activeResizeInput = nil
-	end
+    if resizeActive and input == resizeActive then resizeActive = nil end
 end)
 
 enableDrag(dragHandle, mainFrame, nil)
-enableDrag(circleBtn, circleBtn, function()
-	setMenuOpen(true)
+enableDrag(circleBtn, circleBtn, function() setMenuOpen(true) end)
+
+-- ==========================================================
+-- FLY LOOP
+-- ==========================================================
+RunService:BindToRenderStep(FLY_BIND, Enum.RenderPriority.Input.Value + 1, function()
+    local char = player.Character
+    local hrp = getRoot(char)
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    local cam = Workspace.CurrentCamera
+
+    if states.fly and hrp and cam then
+        ensureFly(hrp)
+        if hum and not hum.PlatformStand then hum.PlatformStand = true end
+        local speed = flySpeeds[flySpeedIndex]
+        local moveVec = Vector3.zero
+
+        if hum and hum.MoveDirection.Magnitude > 0 then
+            local flatLook = Vector3.new(cam.CFrame.LookVector.X, 0, cam.CFrame.LookVector.Z)
+            if flatLook.Magnitude > 0.001 then flatLook = flatLook.Unit end
+            local flatRight = Vector3.new(cam.CFrame.RightVector.X, 0, cam.CFrame.RightVector.Z)
+            if flatRight.Magnitude > 0.001 then flatRight = flatRight.Unit end
+            moveVec += (cam.CFrame.LookVector * hum.MoveDirection:Dot(flatLook)) + (flatRight * hum.MoveDirection:Dot(flatRight))
+        end
+
+        if not isTyping() then
+            if UserInputService:IsKeyDown(Enum.KeyCode.W) then moveVec += cam.CFrame.LookVector end
+            if UserInputService:IsKeyDown(Enum.KeyCode.S) then moveVec -= cam.CFrame.LookVector end
+            if UserInputService:IsKeyDown(Enum.KeyCode.A) then moveVec -= cam.CFrame.RightVector end
+            if UserInputService:IsKeyDown(Enum.KeyCode.D) then moveVec += cam.CFrame.RightVector end
+            if UserInputService:IsKeyDown(Enum.KeyCode.Space) then moveVec += Vector3.new(0, 1, 0) end
+            if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then moveVec -= Vector3.new(0, 1, 0) end
+        end
+
+        if moveVec.Magnitude > 1 then moveVec = moveVec.Unit end
+        local desiredVel = moveVec * speed
+        if flyLv then flyLv.VectorVelocity = desiredVel end
+        hrp.AssemblyLinearVelocity = desiredVel
+        hrp.AssemblyAngularVelocity = Vector3.zero
+        hrp.CFrame = CFrame.lookAt(hrp.Position, hrp.Position + cam.CFrame.LookVector)
+    elseif flyLv then
+        cleanupFly()
+    end
+end)
+
+-- ==========================================================
+-- MAIN LOOP
+-- ==========================================================
+local espRefreshTimer = 0
+RunService.RenderStepped:Connect(function(dt)
+    local safeDt = math.min(dt, 0.1)
+    local char = player.Character
+    local hrp = getRoot(char)
+    local now = os.clock()
+
+    espRefreshTimer += dt
+    if espRefreshTimer >= 1.5 then
+        espRefreshTimer = 0
+        if states.keyESP or states.elevatorESP or states.drawerESP or states.codeESP or states.lockESP or states.itemESP or states.monsterESP or states.playerESP or states.friendESP then
+            scanESP()
+        end
+    end
+
+    if states.silentMode then
+        applySilentMode()
+    end
+
+    if states.godMode and char then
+        enforceGodMode(char)
+        if hrp then
+            local humCheck = char:FindFirstChildOfClass("Humanoid")
+            if not humCheck or humCheck.Health > 0 then lastKnownAliveCFrame = hrp.CFrame end
+        end
+        if reviveTargetCf then
+            if now < reviveUntil then
+                stopDeathAnimations(char)
+                pcall(function() char:PivotTo(reviveTargetCf) end)
+                if hrp then
+                    hrp.AssemblyLinearVelocity = Vector3.zero
+                    hrp.AssemblyAngularVelocity = Vector3.zero
+                end
+            else
+                reviveTargetCf = nil
+                lastDeathCFrame = nil
+            end
+        end
+        if (now - lastItemSnapshotTime) >= 1.0 then
+            lastItemSnapshotTime = now
+            capturePlayerItems(char)
+        end
+    end
+
+    if states.noclip and char then
+        for _, p in ipairs(char:GetDescendants()) do
+            if p:IsA("BasePart") then
+                if savedCollide[p] == nil then savedCollide[p] = p.CanCollide end
+                p.CanCollide = false
+            end
+        end
+    end
+
+    if states.spinPlayer and hrp then
+        hrp.AssemblyAngularVelocity = Vector3.new(0, 20, 0)
+    end
+
+    if states.tornado and hrp then
+        tornadoAngle += safeDt * 4.5
+        local idx = 1
+        for _, part in ipairs(getNearbyParts(45)) do
+            local angle = tornadoAngle + (idx * 0.5)
+            local target = hrp.Position + Vector3.new(math.cos(angle) * 14, 6, math.sin(angle) * 14)
+            part.CFrame = part.CFrame:Lerp(CFrame.new(target), math.clamp(safeDt * 10, 0, 1))
+            part.AssemblyLinearVelocity = Vector3.new(0, 40, 0)
+            idx += 1
+        end
+    end
+
+    if states.balloonMode and hrp then
+        for _, part in ipairs(getNearbyParts(60)) do
+            if part.AssemblyLinearVelocity.Y < 40 then
+                part.AssemblyLinearVelocity = Vector3.new(0, 40, 0)
+            end
+        end
+    end
+
+    if states.confetti and hrp and (now - lastConfettiTime) >= 0.1 then
+        lastConfettiTime = now
+        for i = 1, 3 do
+            local ball = Instance.new("Part")
+            ball.Shape = Enum.PartType.Ball
+            ball.Material = Enum.Material.Neon
+            ball.Color = Color3.fromHSV(math.random(), 0.9, 1)
+            ball.Size = Vector3.new(0.6, 0.6, 0.6)
+            ball.CanCollide = false
+            ball.Position = hrp.Position + Vector3.new(math.random(-8, 8), math.random(1, 5), math.random(-8, 8))
+            ball.Parent = fxFolder
+            ball.AssemblyLinearVelocity = Vector3.new(math.random(-30, 30), math.random(30, 80), math.random(-30, 30))
+            TweenService:Create(ball, TweenInfo.new(1.4), {Transparency = 1, Size = Vector3.new(0.05, 0.05, 0.05)}):Play()
+            Debris:AddItem(ball, 1.6)
+        end
+    end
+
+    if states.rainbowUI then
+        local hue = (now * 0.35) % 1
+        local seq = buildRainbowSequence(hue)
+        for _, grad in ipairs(allGradients) do
+            if grad and grad.Parent then grad.Color = seq end
+        end
+        currentFxColor = Color3.fromHSV(hue, 0.9, 1)
+        secondaryFxColor = Color3.fromHSV((hue + 0.33) % 1, 0.9, 1)
+    end
+
+    if states.rainbowWorld then
+        local hue = (now * 0.35) % 1
+        for _, obj in ipairs(Workspace:GetDescendants()) do
+            if obj:IsA("BasePart") and not obj:IsDescendantOf(fxFolder) and not (char and obj:IsDescendantOf(char)) then
+                obj.Color = Color3.fromHSV((hue + (obj.Position.X + obj.Position.Z) * 0.01) % 1, 0.9, 1)
+            end
+        end
+    end
+
+    if states.monsterTornado and hrp then
+        local m = findMonster()
+        local mRoot = m and (getRoot(m) or m:FindFirstChildOfClass("BasePart"))
+        if mRoot then
+            tornadoAngle += safeDt * 3
+            local pos = hrp.Position + Vector3.new(math.cos(tornadoAngle) * 10, 5, math.sin(tornadoAngle) * 10)
+            mRoot.CFrame = CFrame.new(pos, hrp.Position)
+        end
+    end
 end)
 
 UserInputService.InputBegan:Connect(function(input, gp)
-	if gp or isTyping() then return end
-	if input.KeyCode == Enum.KeyCode.RightShift then
-		setMenuOpen(isMinimized)
-	elseif input.KeyCode == Enum.KeyCode.Space and states.infJump then
-		performInfinityJump()
-	end
+    if gp or isTyping() then return end
+    if input.KeyCode == Enum.KeyCode.RightShift then
+        setMenuOpen(isMinimized)
+    end
 end)
 
-UserInputService.JumpRequest:Connect(function()
-	if states.infJump then
-		performInfinityJump()
-	end
-end)
-
-Players.PlayerAdded:Connect(function(p)
-	p.CharacterAdded:Connect(function()
-		task.wait(0.25)
-		if states.esp then syncEsp() end
-	end)
-end)
-
-local function onCharacterReady(char)
-	cleanupFly()
-	table.clear(savedCollide)
-	captureMotors(char)
-	hookCharacterJumpFx(char)
-	task.wait(0.25)
-	local hum = char:FindFirstChildOfClass("Humanoid")
-	if hum then
-		if states.godMode then
-			applyGodModeToHumanoid(hum, true)
-		end
-		if states.speedBoost then hum.WalkSpeed = 120 end
-		if states.highJump then
-			hum.UseJumpPower = true
-			hum.JumpPower = 130
-			hum.JumpHeight = 25
-		end
-		if isFlyingActive() then
-			hum.PlatformStand = true
-		end
-		if states.antiFreeze then
-			updateAntiFreeze(char, hum, isFlyingActive())
-		end
-	end
-	if states.fly then
-		createFlightWings(char)
-	end
-	if isFlyingActive() then
-		local hrp = char:FindFirstChild("HumanoidRootPart")
-		if hrp then ensureFly(hrp) end
-	end
-	if states.xray then setXray(true) end
-	if states.esp then syncEsp() end
-end
-
-if player.Character then
-	task.spawn(onCharacterReady, player.Character)
-end
-player.CharacterAdded:Connect(onCharacterReady)
-
--- Physics-stepped Fly Loop with full 3D up/down camera pitch on character
-RunService.Stepped:Connect(function()
-	local char = player.Character
-	local hrp = char and char:FindFirstChild("HumanoidRootPart")
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	local cam = Workspace.CurrentCamera
-	local flyingNow = isFlyingActive()
-
-	if flyingNow and hrp and cam then
-		ensureFly(hrp)
-		if hum and not hum.PlatformStand then
-			hum.PlatformStand = true
-		end
-
-		local speed = flySpeeds[flySpeedIndex]
-		local moveVec = Vector3.zero
-
-		if hum and hum.MoveDirection.Magnitude > 0 then
-			local flatLook = Vector3.new(cam.CFrame.LookVector.X, 0, cam.CFrame.LookVector.Z)
-			if flatLook.Magnitude > 0.001 then
-				flatLook = flatLook.Unit
-			end
-			local flatRight = Vector3.new(cam.CFrame.RightVector.X, 0, cam.CFrame.RightVector.Z)
-			if flatRight.Magnitude > 0.001 then
-				flatRight = flatRight.Unit
-			end
-			local fwd = hum.MoveDirection:Dot(flatLook)
-			local right = hum.MoveDirection:Dot(flatRight)
-			moveVec += (cam.CFrame.LookVector * fwd) + (flatRight * right)
-		end
-
-		if not isTyping() then
-			if UserInputService:IsKeyDown(Enum.KeyCode.W) then moveVec += cam.CFrame.LookVector end
-			if UserInputService:IsKeyDown(Enum.KeyCode.S) then moveVec -= cam.CFrame.LookVector end
-			if UserInputService:IsKeyDown(Enum.KeyCode.A) then moveVec -= cam.CFrame.RightVector end
-			if UserInputService:IsKeyDown(Enum.KeyCode.D) then moveVec += cam.CFrame.RightVector end
-			if UserInputService:IsKeyDown(Enum.KeyCode.Space) or UserInputService:IsKeyDown(Enum.KeyCode.E) then
-				moveVec += Vector3.new(0, 1, 0)
-			end
-			if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) or UserInputService:IsKeyDown(Enum.KeyCode.Q) then
-				moveVec -= Vector3.new(0, 1, 0)
-			end
-		end
-
-		if moveVec.Magnitude > 1 then
-			moveVec = moveVec.Unit
-		end
-
-		local desiredVel = moveVec * speed
-		if flyLv then
-			flyLv.VectorVelocity = desiredVel
-		end
-		hrp.AssemblyLinearVelocity = desiredVel
-		hrp.AssemblyAngularVelocity = Vector3.zero
-
-		if states.freeLookFly then
-			local camLook = cam.CFrame.LookVector
-			if camLook.Magnitude > 0.001 then
-				hrp.CFrame = CFrame.lookAt(hrp.Position, hrp.Position + camLook.Unit)
-			end
-		end
-
-		local now = os.clock()
-		if states.flyFx and moveVec.Magnitude > 0.05 then
-			if (now - lastFlyRingTime) >= 0.09 then
-				lastFlyRingTime = now
-				spawnFlySlipstreamRing(hrp, moveVec)
-			end
-			if (now - lastFlyStreakTime) >= 0.055 then
-				lastFlyStreakTime = now
-				spawnFlyWingStreaks(hrp, moveVec)
-			end
-		end
-	elseif flyLv then
-		cleanupFly()
-	end
-end)
-
--- Rainbow, Wings, Char Anim, Speed FX, Move/Jump FX, Orbit, Aim Lock, Noclip & Anti-Fling Loop
-RunService.RenderStepped:Connect(function(dt)
-	local safeDt = math.min(dt, 0.1)
-	local now = os.clock()
-	local char = player.Character
-	local hrp = char and char:FindFirstChild("HumanoidRootPart")
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	local cam = Workspace.CurrentCamera
-	local flyingNow = isFlyingActive()
-
-	updateAntiFreeze(char, hum, flyingNow)
-
-	if states.godMode and hum then
-		local maxHp = hum.MaxHealth
-		if maxHp <= 0 or maxHp == math.huge then
-			maxHp = 100
-			hum.MaxHealth = maxHp
-		end
-		if hum.Health < maxHp then
-			hum.Health = maxHp
-		end
-	end
-
-	if states.rainbowMenu then
-		local hue = (now * 0.35) % 1
-		local seq = buildRainbowSequence(hue)
-		for _, grad in ipairs(allGradients) do
-			if grad and grad.Parent then
-				grad.Color = seq
-			end
-		end
-		local accentCol = Color3.fromHSV(hue, 0.92, 1)
-		currentFxColor = accentCol
-		secondaryFxColor = Color3.fromHSV((hue + 0.33) % 1, 0.92, 1)
-		badgeStroke.Color = accentCol
-		badgeLabel.TextColor3 = accentCol
-		resizeStroke.Color = accentCol
-		targetHighlight.FillColor = accentCol
-		targetHighlight.OutlineColor = secondaryFxColor
-	end
-
-	updateFlightWings(now)
-
-	local movingNow = hrp and (((hum and hum.MoveDirection.Magnitude > 0.05) or flyingNow) or (hrp.AssemblyLinearVelocity.Magnitude > 38))
-	local fastMoving = movingNow and (states.speedBoost or (hrp.AssemblyLinearVelocity.Magnitude > 38))
-	local kickActive = (now < speedKickUntil)
-
-	updateCharacterPose(char, hum, now, safeDt, flyingNow, fastMoving, kickActive and not movingNow)
-
-	if states.speedFx and hrp and fastMoving then
-		if (now - lastSpeedFxTime) >= 0.065 then
-			lastSpeedFxTime = now
-			spawnSpeedAnimationFx(char, hrp)
-		end
-	end
-
-	if cam and not states.fovBoost then
-		local targetFov = (states.speedFx and (fastMoving or kickActive)) and 86 or 70
-		if math.abs(cam.FieldOfView - targetFov) > 0.2 then
-			cam.FieldOfView = cam.FieldOfView + ((targetFov - cam.FieldOfView) * math.clamp(safeDt * 10, 0, 1))
-		end
-	end
-
-	if states.moveFx and hrp then
-		local movingByInput = (hum and hum.MoveDirection.Magnitude > 0.05)
-			or flyingNow
-			or states.orbitTarget
-			or (hrp.AssemblyLinearVelocity.Magnitude > 4)
-		if movingByInput and (now - lastStepFxTime) >= 0.065 then
-			lastStepFxTime = now
-			spawnMovePulse(hrp)
-		end
-	end
-
-	if states.noclip and char then
-		for _, part in ipairs(char:GetDescendants()) do
-			if part:IsA("BasePart") then
-				if savedCollide[part] == nil then
-					savedCollide[part] = part.CanCollide
-				end
-				part.CanCollide = false
-			end
-		end
-	end
-
-	if states.antiFling and hrp then
-		if hrp.AssemblyAngularVelocity.Magnitude > 25 then
-			hrp.AssemblyAngularVelocity = Vector3.zero
-		end
-		if not flyingNow and not states.orbitTarget and hrp.AssemblyLinearVelocity.Magnitude > 260 then
-			hrp.AssemblyLinearVelocity = hrp.AssemblyLinearVelocity.Unit * 120
-		end
-	end
-
-	local targetPart, targetModel = getNearestPlayerTarget()
-
-	if states.autoFace and hrp and targetPart and not flyingNow and not states.orbitTarget then
-		local flatTarget = Vector3.new(targetPart.Position.X, hrp.Position.Y, targetPart.Position.Z)
-		if (flatTarget - hrp.Position).Magnitude > 0.1 then
-			hrp.CFrame = CFrame.lookAt(hrp.Position, flatTarget)
-		end
-	end
-
-	if states.orbitTarget and hrp and targetPart then
-		orbitAngle += safeDt * 4.5
-		local radius = 10
-		local offset = Vector3.new(math.cos(orbitAngle) * radius, 2, math.sin(orbitAngle) * radius)
-		local desiredPos = targetPart.Position + offset
-		hrp.CFrame = CFrame.lookAt(desiredPos, targetPart.Position)
-		hrp.AssemblyLinearVelocity = Vector3.zero
-		hrp.AssemblyAngularVelocity = Vector3.zero
-	end
-
-	if (states.aimLock or states.orbitTarget or states.autoFace) and targetPart and targetModel then
-		if cam and states.aimLock then
-			local lookCf = CFrame.new(cam.CFrame.Position, targetPart.Position)
-			cam.CFrame = cam.CFrame:Lerp(lookCf, math.clamp(safeDt * 22, 0, 1))
-		end
-		targetHighlight.Adornee = targetModel
-		targetHighlight.Enabled = true
-	elseif not states.selectObjectMode then
-		targetHighlight.Enabled = false
-		targetHighlight.Adornee = nil
-	end
-end)
+print("[MONOCHROME V6] Safety Mode → Game Check → Loader → Menu ✅")
