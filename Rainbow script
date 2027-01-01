@@ -1,0 +1,113 @@
+-- Rainbow Panel (standalone)
+local player = game:GetService("Players").LocalPlayer
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local playerGui = player:WaitForChild("PlayerGui", 10)
+if not playerGui then return end
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "RainbowPanel"
+gui.ResetOnSpawn = false
+gui.Parent = playerGui
+
+local main = Instance.new("Frame")
+main.Size = UDim2.new(0, 180, 0, 100)
+main.Position = UDim2.new(0, 20, 0.4, 0)
+main.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+main.BorderSizePixel = 0
+main.Active = true
+main.Parent = gui
+Instance.new("UICorner", main).CornerRadius = UDim.new(0, 10)
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -35, 0, 30)
+title.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+title.Text = "  🌈 Rainbow"
+title.TextColor3 = Color3.fromRGB(180, 120, 255)
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Font = Enum.Font.GothamBold
+title.TextSize = 13
+title.Parent = main
+Instance.new("UICorner", title).CornerRadius = UDim.new(0, 10)
+
+local minBtn = Instance.new("TextButton")
+minBtn.Size = UDim2.new(0, 26, 0, 26)
+minBtn.Position = UDim2.new(1, -30, 0, 2)
+minBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+minBtn.Text = "—"
+minBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+minBtn.TextSize = 16
+minBtn.Font = Enum.Font.GothamBold
+minBtn.Parent = main
+Instance.new("UICorner", minBtn).CornerRadius = UDim.new(0, 5)
+
+local openBtn = Instance.new("TextButton")
+openBtn.Size = UDim2.new(0, 110, 0, 34)
+openBtn.Position = UDim2.new(0, 20, 0.4, 0)
+openBtn.BackgroundColor3 = Color3.fromRGB(80, 40, 160)
+openBtn.Text = "🌈 OPEN"
+openBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+openBtn.Font = Enum.Font.GothamBold
+openBtn.TextSize = 12
+openBtn.Visible = false
+openBtn.Parent = gui
+Instance.new("UICorner", openBtn).CornerRadius = UDim.new(0, 8)
+
+local rainbowBtn = Instance.new("TextButton")
+rainbowBtn.Size = UDim2.new(0.9, 0, 0, 34)
+rainbowBtn.Position = UDim2.new(0.05, 0, 0, 40)
+rainbowBtn.BackgroundColor3 = Color3.fromRGB(80, 40, 160)
+rainbowBtn.Text = "RAINBOW: OFF"
+rainbowBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+rainbowBtn.Font = Enum.Font.GothamBold
+rainbowBtn.TextSize = 13
+rainbowBtn.Parent = main
+Instance.new("UICorner", rainbowBtn).CornerRadius = UDim.new(0, 6)
+
+minBtn.MouseButton1Click:Connect(function()
+    main.Visible = false
+    openBtn.Visible = true
+end)
+openBtn.MouseButton1Click:Connect(function()
+    main.Visible = true
+    openBtn.Visible = false
+end)
+
+local dragging, dragStart, startPos
+title.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = main.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then dragging = false end
+        end)
+    end
+end)
+UIS.InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - dragStart
+        main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+local on = false
+rainbowBtn.MouseButton1Click:Connect(function()
+    on = not on
+    rainbowBtn.Text = "RAINBOW: " .. (on and "ON" or "OFF")
+    rainbowBtn.BackgroundColor3 = on and Color3.fromRGB(0, 255, 150) or Color3.fromRGB(80, 40, 160)
+end)
+
+RunService.Heartbeat:Connect(function()
+    if not on then return end
+    pcall(function()
+        local c = player.Character
+        if not c then return end
+        local hue = tick() % 1
+        for _, part in ipairs(c:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.Color = Color3.fromHSV(hue, 1, 1)
+            end
+        end
+    end)
+end)
